@@ -1365,12 +1365,37 @@ function calcMethod(){
   let v=null; try{ v=localStorage.getItem(METHOD_KEY); }catch(e){}
   return (v==='13'||v==='3')?+v:(currentLang==='tr'?13:3);
 }
+// Measured against Diyanet's own 2027 tables: Isha uses 17 degrees in Turkey, but 16 in Europe and the USA
+const US_ZONES=['New_York','Detroit','Chicago','Denver','Boise','Phoenix','Los_Angeles','Anchorage'].map(z=>'America/'+z);
+const isha16=tz=>(/^Europe\//.test(tz)&&tz!=='Europe/Istanbul')||US_ZONES.includes(tz)||/^America\/(Indiana|Kentucky|North_Dakota)\//.test(tz);
+const timesCache={};
+function loadTimes(path,lat,lon){
+  const m=calcMethod(), key=[path,lat,lon,m].join('|');
+  if(!timesCache[key]){
+    timesCache[key]=readTimes(path,lat,lon,m);
+    timesCache[key].then(d=>{ if(d.code!==200) delete timesCache[key]; },()=>{ delete timesCache[key]; });
+  }
+  return timesCache[key];
+}
+async function readTimes(path,lat,lon,m){
+  const base=`https://api.aladhan.com/v1/${path}?latitude=${lat}&longitude=${lon}&method=`;
+  const get=async x=>(await fetch(base+x)).json();
+  const d=await get(m);
+  if(m!==13||d.code!==200) return d;
+  const days=x=>Array.isArray(x.data)?x.data:[x.data];
+  if(!isha16(days(d)[0].meta.timezone)) return d;
+  const e=await get('99&methodSettings=18,null,16');
+  if(e.code!==200) throw new Error('Isha not available');
+  days(d).forEach((x,i)=>{ x.timings.Isha=days(e)[i].timings.Isha; });
+  return d;
+}
 function renderMethod(){
   const x=METHOD_TXT[currentLang]||METHOD_TXT.en, m=calcMethod();
   document.getElementById('methodLabel').textContent=x[0]+': ';
   const s=document.getElementById('methodSelect');
   s.options[0].textContent=x[1]; s.options[1].textContent=x[2]; s.value=String(m);
-  document.getElementById('methodNote').textContent=m===13?(METHOD_NOTE[currentLang]||METHOD_NOTE.en):'';
+  const n=document.getElementById('methodNote'); n.textContent=m===13?(METHOD_NOTE[currentLang]||METHOD_NOTE.en)+' ':'';
+  if(m===13){ const a=document.createElement('a'); a.href='https://namazvakitleri.diyanet.gov.tr'; a.target='_blank'; a.rel='noreferrer'; a.style.color='var(--gold)'; a.textContent='namazvakitleri.diyanet.gov.tr'; n.appendChild(a); }
 }
 function refreshTimes(){
   renderMethod();
@@ -1386,9 +1411,7 @@ async function fetchPrayers(lat,lon){
   showStatus(t('loading')+'...','loading');
   try{
     const now=new Date();
-    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=${calcMethod()}`;
-    const r=await fetch(url);
-    const d=await r.json();
+    const d=await loadTimes(`timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`,lat,lon);
     if(my!==prayerSeq) return;
     if(d.code!==200){ showStatus('Could not fetch prayer data.','error'); return; }
     prayerData=d.data;
@@ -1400,9 +1423,7 @@ async function fetchPrayers(lat,lon){
 async function fetchPrayersRam(lat,lon,display){
   try{
     const now=new Date();
-    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=${calcMethod()}`;
-    const r=await fetch(url);
-    const d=await r.json();
+    const d=await loadTimes(`timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`,lat,lon);
     if(d.code!==200||+lat!==cityLat||+lon!==cityLon) return;
     cityTimeZone=(d.data.meta&&d.data.meta.timezone)?d.data.meta.timezone:cityTimeZone;
     const timings=d.data.timings;
@@ -1798,8 +1819,7 @@ async function renderCalendar(){
   if(!calCache[key]){
     body.innerHTML=`<div class="cal-loading-msg">${t('calLoading')||'Yükleniyor...'}</div>`;
     try{
-      const r=await fetch(`https://api.aladhan.com/v1/calendar/${calYear}/${calMonth}?latitude=${cityLat}&longitude=${cityLon}&method=${calcMethod()}`);
-      const d=await r.json();
+      const d=await loadTimes(`calendar/${calYear}/${calMonth}`,cityLat,cityLon);
       if(d.code!==200){ body.innerHTML='<div class="nocity-hint">Veri alınamadı.</div>'; return; }
       calCache[key]=d.data;
     }catch(e){ body.innerHTML='<div class="nocity-hint">Hata.</div>'; return; }
