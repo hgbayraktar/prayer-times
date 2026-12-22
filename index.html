@@ -361,6 +361,7 @@ body[dir="rtl"]{font-family:'Noto Sans Arabic','Cormorant Garamond',serif;}
     </div>
 
     <div class="location-info" id="locationInfo"></div>
+    <div id="approxNote" style="display:none;text-align:center;color:var(--white-dim);font-size:.95rem;margin:-.4rem 0 1rem;"></div>
 
     <div class="datetime-bar" id="datetimeBar" style="display:none">
       <div class="dt-item" id="dateDisplay"></div>
@@ -373,6 +374,10 @@ body[dir="rtl"]{font-family:'Noto Sans Arabic','Cormorant Garamond',serif;}
       <div class="countdown-wrap">
         <div class="cd-label" id="countdownLabel">Sonraki vakite kalan</div>
         <div class="cd-time" id="countdown">--:--:--</div>
+      </div>
+      <div style="text-align:center;color:var(--white-dim);font-size:.95rem;margin-top:1rem;">
+        <label><span id="methodLabel"></span><select id="methodSelect" onchange="changeMethod(this.value)" style="background:var(--navy-mid);color:var(--white);border:1px solid var(--gold-dim);border-radius:4px;padding:.35rem .5rem;font:inherit;"><option value="13"></option><option value="3"></option></select></label>
+        <div id="methodNote" style="margin-top:.5rem;"></div>
       </div>
     </div>
 
@@ -1018,6 +1023,7 @@ async function requestNotification(){
 function t(k){ return (T[currentLang]&&T[currentLang][k])||(T.en&&T.en[k])||k; }
 
 function setLang(l){
+  const oldMethod=calcMethod();
   currentLang=l;
   const rtl=['ar','fa'];
   document.documentElement.lang=l;
@@ -1032,6 +1038,7 @@ function setLang(l){
   showCookieBannerIfNeeded();
   if(prayerData){ renderPrayers(prayerData.timings); renderDate(prayerData.date); startClock(); renderQibla(); renderSun(prayerData.timings); }
   renderTasbihZikrs();
+  if(calcMethod()!==oldMethod) refreshTimes(); else renderMethod();
 }
 
 function applyAllTranslations(){
@@ -1156,86 +1163,187 @@ function formatCityClock(){
 // ============================
 // Location / Search
 // ============================
+let userPicked=false;   // visitor chose a place: automatic location must not override it
+let locSeq=0;           // ignores answers of older, slower lookups
+let prayerSeq=0;
+const PLACE_TYPES=['city','town','village','hamlet','suburb','quarter','neighbourhood','borough','municipality','locality','isolated_dwelling'];
+// Turkish names that the suggestion service does not know
+const TR_NAMES={'londra':'London','kahire':'Cairo','mekke':'Mecca','medine':'Medina','cidde':'Jeddah','riyad':'Riyadh','viyana':'Vienna','brüksel':'Brussels','anvers':'Antwerp','lahey':'Den Haag','münih':'Munich','cenevre':'Geneva','zürih':'Zurich','strazburg':'Strasbourg','atina':'Athens','selanik':'Thessaloniki','gümülcine':'Komotini','iskeçe':'Xanthi','sofya':'Sofia','filibe':'Plovdiv','bükreş':'Bucharest','belgrad':'Belgrade','saraybosna':'Sarajevo','üsküp':'Skopje','priştine':'Pristina','tiran':'Tirana','budapeşte':'Budapest','varşova':'Warsaw','kopenhag':'Copenhagen','stokholm':'Stockholm','moskova':'Moscow','bakü':'Baku','tiflis':'Tbilisi','tahran':'Tehran','bağdat':'Baghdad','şam':'Damascus','halep':'Aleppo','kudüs':'Jerusalem','gazze':'Gaza','beyrut':'Beirut','cezayir':'Algiers','pekin':'Beijing','lefkoşa':'Nicosia'};
+const APPROX={tr:'Yaklaşık konum. Köyün veya kasaban için arama yap ya da "Konumumu Algıla"ya bas.',en:'Approximate location. Search for your town or village, or tap the location button.',ar:'موقع تقريبي. ابحث عن مدينتك أو قريتك أو اضغط زر الموقع.',fa:'موقعیت تقریبی. شهر یا روستای خود را جستجو کنید یا دکمه موقعیت را بزنید.',fr:'Position approximative. Cherchez votre ville ou village, ou touchez le bouton de localisation.',de:'Ungefährer Standort. Suchen Sie Ihren Ort oder tippen Sie auf die Standort-Taste.'};
+
+function countryName(code,fallback){
+  try{ return code?new Intl.DisplayNames([currentLang],{type:'region'}).of(code.toUpperCase()):(fallback||''); }
+  catch(e){ return fallback||''; }
+}
+function placeLabel(p,withRegion){
+  const parts=[p.name]; if(withRegion) [p.county,p.region].forEach(x=>{ if(x&&!parts.includes(x)) parts.push(x); });
+  if(p.country) parts.push(p.country);
+  return parts.filter(Boolean).join(', ');
+}
+async function getJson(url){
+  const c=new AbortController(); const tm=setTimeout(()=>c.abort(),8000);
+  try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
+  finally{ clearTimeout(tm); }
+}
+function setApprox(on){ const el=document.getElementById('approxNote'); el.textContent=on?(APPROX[currentLang]||APPROX.en):''; el.style.display=on?'block':'none'; }
+
+// --- Place search ---
+const suggCache={};
+const plain=x=>x.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+async function photonSearch(q,limit){
+  const ck=currentLang+'|'+plain(q); if(suggCache[ck]) return suggCache[ck].slice(0,limit);
+  const query=TR_NAMES[q.toLocaleLowerCase('tr')]||q;
+  const base='https://photon.komoot.io/api/?limit=15&osm_tag=place&q='+encodeURIComponent(query)+'&lang=';
+  const lang=(currentLang==='de'||currentLang==='fr')?currentLang:'default';
+  const d=await getJson(base+lang);
+  let feats=(d.features||[]).filter(f=>f.properties.name&&PLACE_TYPES.includes(f.properties.osm_value));
+  // Local names in Arabic, Greek, ... script: show the Latin name to Latin-script readers
+  if(currentLang!=='ar'&&currentLang!=='fa'&&feats.some(f=>!/\p{Script=Latin}/u.test(f.properties.name))){
+    try{
+      const en=await getJson(base+'en'); const byId={};
+      (en.features||[]).forEach(f=>byId[f.properties.osm_type+f.properties.osm_id]=f);
+      feats=feats.map(f=>/\p{Script=Latin}/u.test(f.properties.name)?f:(byId[f.properties.osm_type+f.properties.osm_id]||f));
+    }catch(e){}
+  }
+  const seen=new Set(), out=[];
+  feats.forEach(f=>{
+    const a=f.properties;
+    const p={name:a.name,type:a.osm_value,county:a.county||'',region:a.state||'',country:countryName(a.countrycode,a.country),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]};
+    const key=[p.name,a.county||'',p.region,p.country].join('|');
+    if(!seen.has(key)){ seen.add(key); out.push(p); }
+  });
+  // Names that start with the typed text first, cities before hamlets; otherwise keep the service's order
+  const rank=p=>(plain(p.name).startsWith(plain(query))?0:2)+(p.type==='city'?0:1);
+  out.sort((x,y)=>rank(x)-rank(y));
+  suggCache[ck]=out;
+  return out.slice(0,limit);
+}
+function nomPlace(d){
+  const a=d.address||{};
+  return{name:a.village||a.town||a.city||a.hamlet||a.municipality||a.county||a.state||d.name||'',region:a.state||a.province||'',country:countryName(a.country_code,a.country),lat:+d.lat,lon:+d.lon};
+}
+async function nominatimSearch(q,limit){
+  const d=await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&featureType=settlement&q=${encodeURIComponent(q)}&limit=${limit}&accept-language=${nominatimLang()}`);
+  return d.map(x=>{ const p=nomPlace(x); if(x.name) p.name=x.name; return p; });
+}
+// Submitted search: Nominatim knows place names in every language; Photon is the backup
+async function findPlace(q){
+  let failed=0;
+  for(const fn of [nominatimSearch,photonSearch]){
+    try{ const r=await fn(q,1); if(r.length) return r[0]; }catch(e){ failed++; }
+  }
+  if(failed===2) throw new Error('search unavailable');
+  return null;
+}
+async function reversePlace(lat,lon){
+  try{
+    const p=nomPlace(await getJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&lat=${lat}&lon=${lon}&accept-language=${nominatimLang()}`));
+    if(p.name) return p;
+  }catch(e){}
+  try{
+    const a=(await getJson(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&layer=city`)).features[0].properties;
+    return{name:a.name,country:countryName(a.countrycode,a.country)};
+  }catch(e){ return{name:(+lat).toFixed(3)+', '+(+lon).toFixed(3),country:''}; }
+}
+
+// --- Show one place on every tab ---
+async function applyPlace(p,approx){
+  locSeq++;
+  cityLat=+p.lat; cityLon=+p.lon;
+  qiblaLat=null; qiblaLon=null;   // the Qibla tab follows the new place
+  const label=placeLabel(p);
+  setLoc(label); setApprox(!!approx);
+  loadHeroImage(p.name);
+  await Promise.all([fetchPrayers(p.lat,p.lon),fetchPrayersRam(p.lat,p.lon,label)]);
+}
+
+// --- Automatic location ---
 function autoLocate(){ geoLocate(false); }
 function autoLocateRam(){ geoLocate(true); }
-function geoLocate(isRam){
-  if(!isRam) showStatus(t('loading')+'...','loading');
-  if(!navigator.geolocation){ if(!isRam) showStatus(t('geoError'),'error'); return; }
+function geoLocate(){
+  showStatus(t('loading')+'...','loading');
+  if(!navigator.geolocation){ showStatus(t('geoError'),'error'); return; }
   navigator.geolocation.getCurrentPosition(
-    pos=>fetchByCoords(pos.coords.latitude,pos.coords.longitude,isRam),
-    ()=>{ if(!isRam) showStatus(t('geoError'),'error'); }
+    pos=>{ userPicked=true; fetchByCoords(pos.coords.latitude,pos.coords.longitude); },
+    ()=>showStatus(t('geoError'),'error'),
+    {timeout:15000,maximumAge:600000}
   );
 }
-async function fetchByCoords(lat,lon,isRam=false){
-  cityLat=+lat; cityLon=+lon;
-  try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=${nominatimLang()}&namedetails=1`);
-    const d=await r.json();
-    const city=d.address.city||d.address.town||d.address.village||d.address.county||'';
-    const country=d.address.country||'';
-    const display=(city?city:'')+(country?`, ${country}`:'');
-    if(!isRam){ setLoc(display); await fetchPrayers(lat,lon); loadHeroImage(city); }
-    else{ await fetchPrayersRam(lat,lon,display); }
-  }catch(e){ if(!isRam) showStatus('Error.','error'); }
+async function fetchByCoords(lat,lon){
+  const my=++locSeq;
+  const p=await reversePlace(lat,lon);
+  if(my!==locSeq) return;
+  await applyPlace({...p,lat,lon});
 }
+// 1) city of the internet connection, at once and without asking; 2) exact GPS place if allowed
+async function startAutoLocation(){
+  let gpsDone=false;
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ gpsDone=true; if(!userPicked) fetchByCoords(pos.coords.latitude,pos.coords.longitude); },
+      ()=>{},{timeout:15000,maximumAge:600000}
+    );
+  }
+  try{
+    const g=await getJson('/api/geo');
+    if(g.city&&g.lat!=null&&!gpsDone&&!userPicked) await applyPlace({name:g.city,country:countryName(g.country),lat:g.lat,lon:g.lon},true);
+  }catch(e){}
+}
+
+// --- Search boxes ---
 function searchCity(){ doSearch(false); }
 function searchRamCity(){ doSearch(true); }
 async function doSearch(isRam){
-  const inputId=isRam?'ramCityInput':'cityInput';
-  const val=document.getElementById(inputId).value.trim();
+  const boxId=isRam?'ramSuggestions':'suggestions';
+  const val=document.getElementById(isRam?'ramCityInput':'cityInput').value.trim();
   if(!val) return;
-  closeSugg(isRam?'ramSuggestions':'suggestions');
-  if(!isRam) showStatus(t('loading')+'...','loading');
+  clearTimeout(st1); clearTimeout(st2); suggSeq++; closeSugg(boxId);
+  userPicked=true; const my=++locSeq;
+  const fail=k=>{ showStatus(t(k),'error'); if(isRam) document.getElementById('noCityMsg').textContent=t(k); };
+  showStatus(t('loading')+'...','loading');
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&limit=5&accept-language=${nominatimLang()}&namedetails=1`);
-    const d=await r.json();
-    if(!d.length){ if(!isRam) showStatus(t('notFound'),'error'); return; }
-    const p=d[0]; cityLat=+p.lat; cityLon=+p.lon;
-    const display=p.display_name.split(',').slice(0,2).join(', ');
-    if(!isRam){ setLoc(display); await fetchPrayers(p.lat,p.lon); loadHeroImage(val); }
-    else{ await fetchPrayersRam(p.lat,p.lon,display); }
-  }catch(e){ if(!isRam) showStatus('Error.','error'); }
+    const p=await findPlace(val);
+    if(my!==locSeq) return;
+    if(!p){ fail('notFound'); return; }
+    await applyPlace(p);
+  }catch(e){ if(my===locSeq) fail('notFound'); }
 }
 
-let st1=null,st2=null;
+let st1=null,st2=null,suggSeq=0;
 document.getElementById('cityInput').addEventListener('input',function(){
-  clearTimeout(st1);
-  if(this.value.trim().length<2){ closeSugg('suggestions'); return; }
-  st1=setTimeout(()=>fetchSugg(this.value.trim(),'suggestions','cityInput',false),350);
+  clearTimeout(st1); suggSeq++;
+  if(this.value.trim().length<3){ closeSugg('suggestions'); return; }
+  st1=setTimeout(()=>fetchSugg(this.value.trim(),'suggestions','cityInput'),500);
 });
-document.getElementById('cityInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ searchCity(); closeSugg('suggestions'); } });
+document.getElementById('cityInput').addEventListener('keydown',function(e){ if(e.key==='Enter') searchCity(); });
 document.getElementById('ramCityInput').addEventListener('input',function(){
-  clearTimeout(st2);
-  if(this.value.trim().length<2){ closeSugg('ramSuggestions'); return; }
-  st2=setTimeout(()=>fetchSugg(this.value.trim(),'ramSuggestions','ramCityInput',true),350);
+  clearTimeout(st2); suggSeq++;
+  if(this.value.trim().length<3){ closeSugg('ramSuggestions'); return; }
+  st2=setTimeout(()=>fetchSugg(this.value.trim(),'ramSuggestions','ramCityInput'),500);
 });
-document.getElementById('ramCityInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ searchRamCity(); closeSugg('ramSuggestions'); } });
-document.addEventListener('click',function(e){ if(!e.target.closest('.search-row')){ closeSugg('suggestions'); closeSugg('ramSuggestions'); closeSugg('qiblaSuggestions'); } });
+document.getElementById('ramCityInput').addEventListener('keydown',function(e){ if(e.key==='Enter') searchRamCity(); });
+document.addEventListener('click',function(e){ if(!e.target.closest('.search-row')){ closeSugg('suggestions'); closeSugg('ramSuggestions'); } });
 
-async function fetchSugg(q,boxId,inputId,isRam){
+function fillSugg(box,cls,list,onPick){
+  box.innerHTML='';
+  list.forEach(p=>{
+    const div=document.createElement('div'); div.className=cls;
+    div.textContent=placeLabel(p,true); div.onclick=()=>onPick(p);
+    box.appendChild(div);
+  });
+  box.style.display='block';
+}
+async function fetchSugg(q,boxId,inputId){
+  const my=++suggSeq;
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&accept-language=${nominatimLang()}&namedetails=1`);
-    const d=await r.json();
-    const box=document.getElementById(boxId);
-    if(!d.length){ closeSugg(boxId); return; }
-    box.innerHTML='';
-    d.forEach(p=>{
-      const div=document.createElement('div');
-      div.className='sugg-item';
-      div.textContent=p.display_name.split(',').slice(0,3).join(', ');
-      div.onclick=async()=>{
-        document.getElementById(inputId).value=p.display_name.split(',')[0];
-        closeSugg(boxId);
-        const display=p.display_name.split(',').slice(0,2).join(', ');
-        cityLat=+p.lat; cityLon=+p.lon;
-        if(isRam==='qibla'){ qiblaLat=+p.lat; qiblaLon=+p.lon; renderQiblaCompass(+p.lat,+p.lon,display); document.getElementById('qiblaCityInput').value=p.display_name.split(',')[0]; }
-        else if(!isRam){ setLoc(display); await fetchPrayers(p.lat,p.lon); loadHeroImage(p.display_name.split(',')[0]); }
-        else{ await fetchPrayersRam(p.lat,p.lon,display); }
-      };
-      box.appendChild(div);
+    const list=await photonSearch(q,7);
+    if(my!==suggSeq) return;
+    if(!list.length){ closeSugg(boxId); return; }
+    fillSugg(document.getElementById(boxId),'sugg-item',list,p=>{
+      document.getElementById(inputId).value=p.name; closeSugg(boxId);
+      userPicked=true; applyPlace(p);
     });
-    box.style.display='block';
-  }catch(e){ closeSugg(boxId); }
+  }catch(e){ if(my===suggSeq) closeSugg(boxId); }
 }
 
 function nominatimLang(){
@@ -1247,27 +1355,55 @@ function closeSugg(id){ const el=document.getElementById(id); if(el) el.style.di
 // ============================
 // Prayer Times
 // ============================
+// ============================
+// Calculation method: Diyanet by default in Turkish, Muslim World League otherwise; the visitor can switch
+// ============================
+const METHOD_KEY='ezan_method';
+const METHOD_TXT={tr:['Hesaplama yöntemi','Diyanet yöntemi','Dünya İslam Birliği'],en:['Calculation method','Diyanet (Turkey) method','Muslim World League'],ar:['طريقة الحساب','طريقة ديانت (تركيا)','رابطة العالم الإسلامي'],fa:['روش محاسبه','روش دیانت (ترکیه)','اتحادیه جهانی مسلمانان'],fr:['Méthode de calcul','Méthode Diyanet (Turquie)','Ligue islamique mondiale'],de:['Berechnungsmethode','Diyanet-Methode (Türkei)','Islamische Weltliga']};
+const METHOD_NOTE={tr:'Diyanet yöntemiyle hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir; Avrupa\'da yazın imsak ve yatsı farkı daha büyüktür. Camini esas al.',en:'Calculated with the Diyanet method, not the official calendar. Times can differ by a few minutes, and Fajr and Isha by more in European summers. Follow your mosque.',ar:'محسوبة بطريقة ديانت وليست التقويم الرسمي. قد تختلف بضع دقائق، ويزداد فرق الفجر والعشاء صيفًا في أوروبا. اتبع مسجدك.',fa:'با روش دیانت محاسبه شده و تقویم رسمی نیست. ممکن است چند دقیقه تفاوت داشته باشد و در تابستان اروپا تفاوت فجر و عشا بیشتر است. مسجد خود را ملاک قرار دهید.',fr:'Calculé selon la méthode Diyanet, ce n\'est pas le calendrier officiel. Quelques minutes d\'écart sont possibles, davantage pour Fajr et Isha en été en Europe. Suivez votre mosquée.',de:'Nach der Diyanet-Methode berechnet, nicht der offizielle Kalender. Abweichungen von einigen Minuten sind möglich, bei Fajr und Isha im europäischen Sommer mehr. Richten Sie sich nach Ihrer Moschee.'};
+function calcMethod(){
+  let v=null; try{ v=localStorage.getItem(METHOD_KEY); }catch(e){}
+  return (v==='13'||v==='3')?+v:(currentLang==='tr'?13:3);
+}
+function renderMethod(){
+  const x=METHOD_TXT[currentLang]||METHOD_TXT.en, m=calcMethod();
+  document.getElementById('methodLabel').textContent=x[0]+': ';
+  const s=document.getElementById('methodSelect');
+  s.options[0].textContent=x[1]; s.options[1].textContent=x[2]; s.value=String(m);
+  document.getElementById('methodNote').textContent=m===13?(METHOD_NOTE[currentLang]||METHOD_NOTE.en):'';
+}
+function refreshTimes(){
+  renderMethod();
+  if(cityLat==null) return;
+  const label=document.getElementById('locationInfo').textContent.replace('📍 ','');
+  fetchPrayers(cityLat,cityLon); fetchPrayersRam(cityLat,cityLon,label);
+  if(document.getElementById('tab-content-calendar').classList.contains('active')) renderCalendar();
+}
+function changeMethod(v){ try{ localStorage.setItem(METHOD_KEY,v); }catch(e){ } refreshTimes(); }
+
 async function fetchPrayers(lat,lon){
+  const my=++prayerSeq;
   showStatus(t('loading')+'...','loading');
   try{
     const now=new Date();
-    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=3`;
+    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=${calcMethod()}`;
     const r=await fetch(url);
     const d=await r.json();
+    if(my!==prayerSeq) return;
     if(d.code!==200){ showStatus('Could not fetch prayer data.','error'); return; }
     prayerData=d.data;
     cityTimeZone=(d.data.meta&&d.data.meta.timezone)?d.data.meta.timezone:cityTimeZone;
     hideStatus(); renderDate(d.data.date); renderPrayers(d.data.timings); startClock();
     renderQibla(); renderSun(d.data.timings);
-  }catch(e){ showStatus('Network error.','error'); }
+  }catch(e){ if(my===prayerSeq) showStatus('Network error.','error'); }
 }
 async function fetchPrayersRam(lat,lon,display){
   try{
     const now=new Date();
-    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=3`;
+    const url=`https://api.aladhan.com/v1/timings/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}?latitude=${lat}&longitude=${lon}&method=${calcMethod()}`;
     const r=await fetch(url);
     const d=await r.json();
-    if(d.code!==200) return;
+    if(d.code!==200||+lat!==cityLat||+lon!==cityLon) return;
     cityTimeZone=(d.data.meta&&d.data.meta.timezone)?d.data.meta.timezone:cityTimeZone;
     const timings=d.data.timings;
     document.getElementById('iftarTime').textContent=timings.Maghrib.substring(0,5);
@@ -1371,9 +1507,9 @@ function renderCities(){
     pill.textContent=c.n;
     pill.onclick=async()=>{
       document.getElementById('cityInput').value=c.n;
-      setLoc(c.n); cityLat=c.lat; cityLon=c.lon;
-      await fetchPrayers(c.lat,c.lon); loadHeroImage(c.n);
+      userPicked=true;
       window.scrollTo({top:0,behavior:'smooth'}); showTab('home');
+      await applyPlace({name:c.n,lat:c.lat,lon:c.lon});
     };
     grid.appendChild(pill);
   });
@@ -1480,14 +1616,8 @@ function qiblaAutoLocate(){
   navigator.geolocation.getCurrentPosition(
     pos=>{
       if(gpsBtn) gpsBtn.classList.remove('on');
-      const nomLangQ=({tr:'tr',en:'en',ar:'ar',fa:'fa',fr:'fr',de:'de'})[currentLang]||'en';
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=${nomLangQ}&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`)
-        .then(r=>r.json())
-        .then(d=>{
-          const city=d.address.city||d.address.town||d.address.village||d.address.county||'';
-          const country=d.address.country||'';
-          updateQiblaDisplay(pos.coords.latitude, pos.coords.longitude, (city+(country?', '+country:'')));
-        }).catch(()=>updateQiblaDisplay(pos.coords.latitude, pos.coords.longitude, ''));
+      const{latitude:la,longitude:lo}=pos.coords;
+      reversePlace(la,lo).then(p=>updateQiblaDisplay(la,lo,placeLabel(p)));
     },
     ()=>{ if(gpsBtn) gpsBtn.classList.remove('on'); if(st) st.textContent=t('geoError'); }
   );
@@ -1496,41 +1626,30 @@ function qiblaAutoLocate(){
 function qiblaInputHandler(){
   clearTimeout(qiblaSuggTimer);
   const val=document.getElementById('qiblaInput').value.trim();
-  if(val.length<2){ closeQiblaSugg(); return; }
-  qiblaSuggTimer=setTimeout(()=>fetchQiblaSugg(val),350);
+  if(val.length<3){ closeQiblaSugg(); return; }
+  qiblaSuggTimer=setTimeout(()=>fetchQiblaSugg(val),500);
 }
+let qiblaSeq=0;
 async function fetchQiblaSugg(q){
-  const nomLangQ=({tr:'tr',en:'en',ar:'ar',fa:'fa',fr:'fr',de:'de'})[currentLang]||'en';
+  const my=++qiblaSeq;
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=${nomLangQ}&q=${encodeURIComponent(q)}&limit=5`);
-    const d=await r.json();
-    const box=document.getElementById('qiblaSugg'); if(!box) return;
-    if(!d.length){ closeQiblaSugg(); return; }
-    box.innerHTML='';
-    d.forEach(p=>{
-      const div=document.createElement('div'); div.className='qibla-sugg-item';
-      div.textContent=p.display_name.split(',').slice(0,3).join(', ');
-      div.onclick=()=>{
-        document.getElementById('qiblaInput').value=p.display_name.split(',')[0];
-        closeQiblaSugg();
-        updateQiblaDisplay(+p.lat, +p.lon, p.display_name.split(',').slice(0,2).join(', '));
-      };
-      box.appendChild(div);
+    const list=await photonSearch(q,6);
+    const box=document.getElementById('qiblaSugg'); if(!box||my!==qiblaSeq) return;
+    if(!list.length){ closeQiblaSugg(); return; }
+    fillSugg(box,'qibla-sugg-item',list,p=>{
+      document.getElementById('qiblaInput').value=p.name;
+      closeQiblaSugg(); updateQiblaDisplay(p.lat,p.lon,placeLabel(p));
     });
-    box.style.display='block';
   }catch(e){ closeQiblaSugg(); }
 }
 async function qiblaSearch(){
   const val=document.getElementById('qiblaInput').value.trim(); if(!val) return;
-  closeQiblaSugg();
+  clearTimeout(qiblaSuggTimer); const my=++qiblaSeq; closeQiblaSugg();
   const st=document.getElementById('qiblaStatus'); if(st) st.textContent=t('loading')+'...';
-  const nomLangQ=({tr:'tr',en:'en',ar:'ar',fa:'fa',fr:'fr',de:'de'})[currentLang]||'en';
-  try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=${nomLangQ}&q=${encodeURIComponent(val)}&limit=1`);
-    const d=await r.json();
-    if(!d.length){ if(st) st.textContent=t('notFound'); return; }
-    updateQiblaDisplay(+d[0].lat, +d[0].lon, d[0].display_name.split(',').slice(0,2).join(', '));
-  }catch(e){ if(st) st.textContent='Hata.'; }
+  let p=null; try{ p=await findPlace(val); }catch(e){}
+  if(my!==qiblaSeq) return;
+  if(!p){ if(st) st.textContent=t('notFound'); return; }
+  updateQiblaDisplay(p.lat,p.lon,placeLabel(p));
 }
 function closeQiblaSugg(){ const b=document.getElementById('qiblaSugg'); if(b) b.style.display='none'; }
 document.addEventListener('click',e=>{ if(!e.target.closest('.qibla-search-row')) closeQiblaSugg(); });
@@ -1675,11 +1794,11 @@ const calCache={};
 async function renderCalendar(){
   const body=document.getElementById('calBody'); if(!body) return;
   if(!cityLat||!cityLon){ body.innerHTML=`<div class="nocity-hint">${t('calNocity')}</div>`; return; }
-  const key=`${calYear}-${calMonth}-${cityLat.toFixed(2)}-${cityLon.toFixed(2)}`;
+  const key=`${calYear}-${calMonth}-${cityLat.toFixed(2)}-${cityLon.toFixed(2)}-${calcMethod()}`;
   if(!calCache[key]){
     body.innerHTML=`<div class="cal-loading-msg">${t('calLoading')||'Yükleniyor...'}</div>`;
     try{
-      const r=await fetch(`https://api.aladhan.com/v1/calendar/${calYear}/${calMonth}?latitude=${cityLat}&longitude=${cityLon}&method=3`);
+      const r=await fetch(`https://api.aladhan.com/v1/calendar/${calYear}/${calMonth}?latitude=${cityLat}&longitude=${cityLon}&method=${calcMethod()}`);
       const d=await r.json();
       if(d.code!==200){ body.innerHTML='<div class="nocity-hint">Veri alınamadı.</div>'; return; }
       calCache[key]=d.data;
@@ -1729,7 +1848,7 @@ function calNav(dir){
 }
 
 function calDownload(){
-  const key=`${calYear}-${calMonth}-${cityLat.toFixed(2)}-${cityLon.toFixed(2)}`;
+  const key=`${calYear}-${calMonth}-${cityLat.toFixed(2)}-${cityLon.toFixed(2)}-${calcMethod()}`;
   const data=calCache[key]; if(!data) return;
   const locInfo=document.getElementById('locationInfo')?.textContent||'';
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1767,12 +1886,7 @@ function calDownload(){
   renderTasbihZikrs();
   loadHeroImage();
   showCookieBannerIfNeeded();
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      pos=>fetchByCoords(pos.coords.latitude,pos.coords.longitude,false),
-      ()=>{}
-    );
-  }
+  startAutoLocation();
 })();
 </script>
 </body>
