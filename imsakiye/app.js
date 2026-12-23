@@ -13,11 +13,8 @@ ar:{ram:'إمساكية رمضان ١٤٤٨',cols:['رمضان','التاريخ'
  h:'أنشئ إمساكيتك',p:'اكتب اسم قريتك أو مدينتك، وستجد إمساكية رمضان 2027 جاهزة للتحميل بصيغة PDF أو صورة.',place:'القرية أو المدينة',find:'إنشاء',lang:'لغة الإمساكية',meth:'طريقة الحساب',o13:'ديانت',o3:'رابطة العالم الإسلامي',ink:'خلفية بيضاء وحبر أقل',pdf:'تحميل PDF',img:'تحميل الصورة',share:'مشاركة',load:'جارٍ الإعداد...',nf:'لم يُعثر على المكان. تحقق من الكتابة أو أضف اسم المنطقة.',err:'تعذر تحميل المواقيت. تحقق من الاتصال وحاول مجدداً.',file:'imsakiya'},
 fa:{ram:'اوقات شرعی رمضان ۱۴۴۸',cols:['رمضان','تاریخ','روز','اذان صبح','طلوع','ظهر','عصر','افطار','عشا'],eid:'عید فطر مبارک',qadr:'شب قدر',by:'تهیه و پشتیبانی',m13:'اوقات به روش دیانت ترکیه محاسبه شده است.',m3:'اوقات به روش اتحادیه جهانی مسلمانان محاسبه شده است.',note:'تاریخ‌ها بر اساس تقویم دیانت است.',
  h:'جدول رمضان خود را بسازید',p:'نام روستا یا شهر خود را بنویسید. جدول رمضان ۲۰۲۷ فوراً به صورت PDF یا تصویر آماده است.',place:'روستا یا شهر',find:'بساز',lang:'زبان جدول',meth:'روش محاسبه',o13:'دیانت',o3:'اتحادیه جهانی مسلمانان',ink:'زمینه سفید، جوهر کمتر',pdf:'دانلود PDF',img:'دانلود تصویر',share:'اشتراک‌گذاری',load:'در حال آماده‌سازی...',nf:'مکان پیدا نشد. املا را بررسی کنید یا نام استان را اضافه کنید.',err:'اوقات بارگذاری نشد. اتصال را بررسی کنید و دوباره امتحان کنید.',file:'ramadan'}};
-const NOTE={en:['Prayer times','By the Diyanet calendar Ramadan lasts 29 days this year, 8 February to 8 March 2027. The last row is the first day of Eid, 9 March. In your country or mosque Ramadan may start a day earlier or later.'],
-de:['Gebetszeiten','Nach dem Diyanet-Kalender dauert der Ramadan dieses Jahr 29 Tage, vom 8. Februar bis 8. März 2027. Die letzte Zeile ist der erste Festtag, der 9. März. In deinem Land oder deiner Moschee kann der Ramadan einen Tag früher oder später beginnen.'],
-fr:['Horaires de prière',"Selon le calendrier du Diyanet, le Ramadan dure 29 jours cette année, du 8 février au 8 mars 2027. La dernière ligne est le premier jour de l'Aïd, le 9 mars. Dans votre pays ou votre mosquée, le Ramadan peut commencer un jour plus tôt ou plus tard."],
-ar:['مواقيت الصلاة','حسب تقويم ديانت، رمضان هذا العام 29 يوماً، من 8 فبراير إلى 8 مارس 2027. السطر الأخير هو أول أيام العيد، 9 مارس. قد يبدأ رمضان في بلدك أو مسجدك قبل ذلك بيوم أو بعده بيوم.'],
-fa:['اوقات نماز','بر اساس تقویم دیانت، رمضان امسال ۲۹ روز است، از ۸ فوریه تا ۸ مارس ۲۰۲۷. سطر آخر روز اول عید، ۹ مارس، است. ممکن است رمضان در کشور یا مسجد شما یک روز زودتر یا دیرتر آغاز شود.']};
+// every language has its own page
+const PAGES={tr:'/imsakiye/',nl:'/ramadankalender/',en:'/ramadan-timetable/',de:'/ramadan-kalender/',fr:'/calendrier-ramadan/',ar:'/ar/imsakiyah/',fa:'/fa/ramadan/'};
 const RTL=l=>l==='ar'||l==='fa', LOCALE={ar:'ar-u-ca-gregory-nu-latn',fa:'fa-u-ca-gregory'};
 const $=i=>document.getElementById(i);
 let lang=PAGE_LANG,place=null,seq=0,sseq=0,timer;
@@ -36,9 +33,9 @@ function dayTimes(lat,lon,Y,M,D,off,isha,tune){
   return t.map((x,i)=>{if(x===null)return'--:--';const m=Math.floor(mod(x+(tune[i]+.5)/60,24)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')})}
 function offset(tz,Y,M,D){const d=new Date(Date.UTC(Y,M-1,D,12)),p={};new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);
   return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-d)/36e5}
-const US=/^America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Indiana.*|Kentucky.*|North_Dakota.*)$/;
+const isha16=tz=>/^Europe\/(?!(Istanbul|Madrid|Lisbon|Athens|Sofia|Skopje|Tirane)$)/.test(tz)||/^America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Halifax|Moncton|St_Johns|Indiana\/.*|Kentucky\/.*|North_Dakota\/.*)$/.test(tz)||/^Asia\/(Almaty|Qyzylorda|Qostanay|Aqtobe|Aqtau|Atyrau|Oral|Shanghai|Urumqi)$/.test(tz);
 function allDays(p,m){const o=[];for(let i=0;i<30;i++){const d=new Date(Date.UTC(2027,1,8+i)),Y=2027,M=d.getUTCMonth()+1,D=d.getUTCDate();
-  const isha=m===13&&((/^Europe\//.test(p.tz)&&p.tz!=='Europe/Istanbul')||US.test(p.tz))?16:17;
+  const isha=m===13&&isha16(p.tz)?16:17;
   o.push({d,t:dayTimes(p.lat,p.lon,Y,M,D,offset(p.tz,Y,M,D),isha,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])})}return o}
 
 /* ---- places ---- */
@@ -126,19 +123,15 @@ $('pdf').onclick=async()=>save(await pdfBlob(),fname()+'.pdf');
 $('img').onclick=async()=>save(await blob('image/jpeg',.92),fname()+'.jpg');
 if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))$('share').hidden=false;
 $('share').onclick=async()=>{try{await navigator.share({files:[new File([await blob('image/jpeg',.9)],fname()+'.jpg',{type:'image/jpeg'})]})}catch(e){}};
-const PG={note:document.querySelector('p.src').innerHTML,foot:document.querySelector('.footer').innerHTML};
-function ui(){const x=TX[lang],own=lang===PAGE_LANG||!NOTE[lang];document.title=x.h+' | EzanClock';
-  // Turkish and Dutch have their own page; the other languages share this one
-  document.querySelector('p.src').innerHTML=own?PG.note:NOTE[lang][1];document.querySelector('.footer').innerHTML=own?PG.foot:'<span>© EzanClock</span><a href="/?lang='+lang+'">'+NOTE[lang][0]+'</a>';
-  document.querySelector('.top-bar nav').hidden=!own;document.querySelector('.logo').href=own?(lang==='nl'?'/?lang=nl':'/'):'/?lang='+lang;document.documentElement.lang=lang;document.querySelector('main').dir=RTL(lang)?'rtl':'ltr';
+function ui(){const x=TX[lang];document.documentElement.lang=lang;document.querySelector('main').dir=RTL(lang)?'rtl':'ltr';
   for(const[i,k]of Object.entries({h:'h',p:'p',lq:'place',go:'find',ll:'lang',lm:'meth',pdf:'pdf',img:'img',share:'share'}))$(i).textContent=x[k];$('meth').options[0].textContent=x.o13;$('meth').options[1].textContent=x.o3}
-$('lang').onchange=()=>{lang=$('lang').value;const other={tr:'/imsakiye/',nl:'/ramadankalender/'}[lang];if(other&&lang!==PAGE_LANG){location.href=other+(place?'?'+new URLSearchParams({n:place.name,c:place.cc||'',lat:place.lat,lon:place.lon}):'');return}$('meth').value=lang==='tr'?13:3;ui();if(place)render()};
+$('lang').onchange=()=>{location.href=PAGES[$('lang').value]+(place?'?'+new URLSearchParams({n:place.name,c:place.cc||'',lat:place.lat,lon:place.lon}):'')};
 $('meth').onchange=()=>{if(place)render()};
 $('f').onsubmit=e=>{e.preventDefault();find()};
 $('q').oninput=()=>{clearTimeout(timer);const my=++sseq,q=$('q').value.trim();if(q.length<3){closeList();return}
   timer=setTimeout(async()=>{try{const l=await photon(q);if(my!==sseq)return;closeList();l.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=[p.name,p.area,country(p.cc,p.cn)].filter(Boolean).join(', ');b.onclick=()=>{$('q').value=p.name;sseq++;closeList();choose(p)};$('sg').appendChild(b)});$('sg').hidden=!l.length}catch(e){closeList()}},500)};
 document.addEventListener('click',e=>{if(!e.target.closest('#f'))closeList()});
-(async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(TX[l])lang=l;$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):lang==='tr'?13:3;ui();
+(async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(PAGES[l]&&l!==PAGE_LANG){u.delete('lang');location.replace(PAGES[l]+(u.size?'?'+u:''));return}$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):lang==='tr'?13:3;ui();
   const la=parseFloat(u.get('lat')),lo=parseFloat(u.get('lon'));
   if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180)return choose({name:u.get('n').slice(0,60),area:'',cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo});
   const my=seq;try{const g=await getJson('/api/geo');if(g.city&&g.lat!=null&&my===seq)choose({name:g.city,area:'',cc:g.country,lat:g.lat,lon:g.lon})}catch(e){}})();
