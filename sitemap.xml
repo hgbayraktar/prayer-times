@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.ezanclock.com/</loc>
-    <lastmod>2026-12-23</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://www.ezanclock.com/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://www.ezanclock.com/osmanlica/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://www.ezanclock.com/osmanlica/nasreddin-hoca-esek/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://www.ezanclock.com/osmanlica/istiklal-marsi/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://www.ezanclock.com/osmanlica/genclige-hitabe/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://www.ezanclock.com/osmanlica/yuksek-okceler/</loc><lastmod>2026-12-23</lastmod></url>
 </urlset>
