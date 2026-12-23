@@ -174,6 +174,7 @@ svg.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;st
 #infoSection h2{font-size:1.3rem;font-weight:600;line-height:1.3;margin:1.75rem 0 .5rem}
 #infoSection h2:first-child{margin-top:0}
 #infoSection p,#infoSection li{max-width:70ch;margin-bottom:.6rem}#infoSection ul{padding-inline-start:1.2rem}
+.city-links{margin-top:2rem}.city-links p{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}.city-links a{padding:.45rem 0}
 .footer{max-width:1080px;margin:2.5rem auto 0;padding:1.25rem 1rem 2rem;border-top:1px solid var(--line);color:var(--soft);font-size:.95rem;display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
 .footer button{border:0;background:none;color:var(--cobalt);text-decoration:underline;padding:.3rem 0}
 
@@ -339,6 +340,8 @@ a.tab-btn{text-decoration:none}
       <h2 class="cities-title" id="citiesTitle"></h2>
       <div class="cities-grid" id="citiesGrid"></div>
     </div>
+    <nav class="city-links" id="cityLinksTr" aria-label="Şehir sayfaları"><h2 class="cities-title">Aylık tablo ve Ramazan 2027 imsakiyesi</h2><p><a href="/namaz-vakitleri/amsterdam/">Amsterdam</a><a href="/namaz-vakitleri/rotterdam/">Rotterdam</a><a href="/namaz-vakitleri/den-haag/">Den Haag</a><a href="/namaz-vakitleri/utrecht/">Utrecht</a><a href="/namaz-vakitleri/eindhoven/">Eindhoven</a><a href="/namaz-vakitleri/arnhem/">Arnhem</a><a href="/namaz-vakitleri/nijmegen/">Nijmegen</a><a href="/namaz-vakitleri/enschede/">Enschede</a><a href="/namaz-vakitleri/istanbul/">İstanbul</a><a href="/namaz-vakitleri/ankara/">Ankara</a><a href="/namaz-vakitleri/izmir/">İzmir</a><a href="/namaz-vakitleri/bursa/">Bursa</a><a href="/namaz-vakitleri/"><b>Bütün şehirler</b></a></p></nav>
+    <nav class="city-links" id="cityLinksNl" lang="nl" aria-label="Stadspagina's" style="display:none"><h2 class="cities-title">Maandtabel en Ramadankalender 2027</h2><p><a href="/gebedstijden/amsterdam/">Amsterdam</a><a href="/gebedstijden/rotterdam/">Rotterdam</a><a href="/gebedstijden/den-haag/">Den Haag</a><a href="/gebedstijden/utrecht/">Utrecht</a><a href="/gebedstijden/eindhoven/">Eindhoven</a><a href="/gebedstijden/arnhem/">Arnhem</a><a href="/gebedstijden/nijmegen/">Nijmegen</a><a href="/gebedstijden/enschede/">Enschede</a><a href="/gebedstijden/tilburg/">Tilburg</a><a href="/gebedstijden/haarlem/">Haarlem</a><a href="/gebedstijden/"><b>Alle steden</b></a></p></nav>
     <div class="ad-banner" id="adBottom"></div>
   </div>
 
@@ -785,7 +788,8 @@ Object.keys(T).forEach(l=>{ T[l].qiblaSearchBtnLbl=T[l].searchBtn; });
 Object.keys(T).forEach(l=>{ if(l!=='nl') T[l].info.splice(5,1); });
 
 // The Ottoman reading pages are in Turkish, so they are linked on the Turkish page only
-function showOsmanlicaLinks(){ ['osmBox','tab-osm'].forEach(id=>{ document.getElementById(id).style.display=currentLang==='tr'?'':'none'; }); }
+function showOsmanlicaLinks(){ ['osmBox','tab-osm'].forEach(id=>{ document.getElementById(id).style.display=currentLang==='tr'?'':'none'; });
+  document.getElementById('cityLinksTr').style.display=currentLang==='tr'?'':'none'; document.getElementById('cityLinksNl').style.display=currentLang==='nl'?'':'none'; }
 
 // ============================
 // POLICY
@@ -1327,10 +1331,24 @@ function loadTimes(path,lat,lon){
   }
   return timesCache[key];
 }
+// Aladhan takes the sun's declination for Asr from the wrong moment, up to 3 minutes off. Same formula with the right one.
+function fixAsr(x,extra){
+  const R=Math.PI/180,sn=v=>Math.sin(v*R),cs=v=>Math.cos(v*R),mod=(a,b)=>a-b*Math.floor(a/b);
+  const [D,M,Y]=((x.date&&x.date.gregorian&&x.date.gregorian.date)||'').split('-').map(Number), lat=+x.meta.latitude, lon=+x.meta.longitude;
+  if(!D||!isFinite(lat)||!isFinite(lon)) return;
+  const sun=h=>{ const n=Date.UTC(Y,M-1,D)/864e5-10957.5-lon/360+h/24, g=357.529+0.98560028*n, q=mod(280.459+0.98564736*n,360), L=q+1.915*sn(g)+0.02*sn(2*g), e=23.439-0.00000036*n;
+    return [Math.asin(sn(e)*sn(L))/R, mod(12-q/15+mod(Math.atan2(cs(e)*sn(L),cs(L))/R/15,24),24)]; };
+  const [dec,noon]=sun(13), a=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R))), c=(Math.sin(a)-sn(dec)*sn(lat))/(cs(dec)*cs(lat));
+  if(!(Math.abs(c)<=1)) return;
+  const old=x.timings.Asr, was=+old.slice(0,2)*60+ +old.slice(3,5), utc=(noon+Math.acos(c)/R/15-lon/15)*60+extra;
+  const now=mod(Math.floor(utc+Math.round((was-utc)/15)*15+.5),1440);   // the clock offset is a whole number of quarters
+  if(Math.abs(now-was)<=5) x.timings.Asr=String(Math.floor(now/60)).padStart(2,'0')+':'+String(now%60).padStart(2,'0')+old.slice(5);
+}
 async function readTimes(path,lat,lon,m){
   const base=`https://api.aladhan.com/v1/${path}?latitude=${lat}&longitude=${lon}&method=`;
   const get=async x=>(await fetch(base+x)).json();
   const d=await get(m);
+  if(d.code===200) (Array.isArray(d.data)?d.data:[d.data]).forEach(x=>fixAsr(x,m===13?4:0));
   if(m!==13||d.code!==200) return d;
   const days=x=>Array.isArray(x.data)?x.data:[x.data];
   if(!isha16(days(d)[0].meta.timezone)) return d;
