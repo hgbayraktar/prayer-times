@@ -29,7 +29,9 @@ body{padding-bottom:0}
 h1{font-size:clamp(1.8rem,5.5vw,2.6rem);line-height:1.15;letter-spacing:-.02em;font-weight:600;text-wrap:balance}
 h2{font-size:1.4rem;font-weight:600;line-height:1.3;margin:2.75rem 0 .9rem}
 .lead{max-width:62ch;margin:.7rem 0 0;font-size:1.05rem}
-.head{background:linear-gradient(#0c1a48,#1d3f8f);color:#fff;border-radius:16px;padding:1.75rem 1.25rem;margin-top:.4rem}
+.head{background:linear-gradient(rgba(10,18,56,.86),rgba(16,30,84,.66)),url(/img/kubbe.webp) center/cover #14265c;color:#fff;border-radius:16px;padding:1.75rem 1.25rem;margin-top:.4rem}
+.head.md{background-image:linear-gradient(rgba(14,22,66,.84),rgba(16,24,70,.5)),url(/img/sabah.webp)}.head.tr{background-image:linear-gradient(rgba(10,30,76,.84),rgba(12,34,84,.5)),url(/img/gunduz.webp)}
+@media(max-width:600px){.head{background-image:linear-gradient(rgba(10,18,56,.86),rgba(16,30,84,.66)),url(/img/kubbe-m.webp)}.head.md{background-image:linear-gradient(rgba(14,22,66,.84),rgba(16,24,70,.55)),url(/img/sabah-m.webp)}.head.tr{background-image:linear-gradient(rgba(10,30,76,.84),rgba(12,34,84,.55)),url(/img/gunduz-m.webp)}}
 .ota{font-family:Amiri,serif;direction:rtl;text-align:right;line-height:2;font-size:var(--os,1.7rem)}
 .head .ota{font-size:2.3rem;line-height:1.6;margin-top:.8rem}
 .list{list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
