@@ -1342,14 +1342,14 @@ function closeSugg(id){ const el=document.getElementById(id); if(el) el.style.di
 // Prayer Times
 // ============================
 // ============================
-// Calculation method: Diyanet by default in Turkish, Muslim World League otherwise; the visitor can switch
+// Calculation method: Diyanet by default; the visitor can switch
 // ============================
 const METHOD_KEY='ezan_method';
 const METHOD_TXT={nl:['Rekenmethode','Diyanet (Turkije)','Muslim World League'],tr:['Hesaplama yöntemi','Diyanet yöntemi','Dünya İslam Birliği'],en:['Calculation method','Diyanet (Turkey) method','Muslim World League'],ar:['طريقة الحساب','طريقة ديانت (تركيا)','رابطة العالم الإسلامي'],fa:['روش محاسبه','روش دیانت (ترکیه)','اتحادیه جهانی مسلمانان'],fr:['Méthode de calcul','Méthode Diyanet (Turquie)','Ligue islamique mondiale'],de:['Berechnungsmethode','Diyanet-Methode (Türkei)','Islamische Weltliga']};
 const METHOD_NOTE={nl:'Berekend volgens de methode van Diyanet, niet de officiële kalender. Een verschil van enkele minuten is mogelijk. In de Europese zomer wijken Fajr en Isha meer af. Volg je moskee.',tr:'Diyanet yöntemiyle hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir; Avrupa\'da yazın imsak ve yatsı farkı daha büyüktür. Camini esas al.',en:'Calculated with the Diyanet method, not the official calendar. Times can differ by a few minutes, and Fajr and Isha by more in European summers. Follow your mosque.',ar:'محسوبة بطريقة ديانت وليست التقويم الرسمي. قد تختلف بضع دقائق، ويزداد فرق الفجر والعشاء صيفًا في أوروبا. اتبع مسجدك.',fa:'با روش دیانت محاسبه شده و تقویم رسمی نیست. ممکن است چند دقیقه تفاوت داشته باشد و در تابستان اروپا تفاوت فجر و عشا بیشتر است. مسجد خود را ملاک قرار دهید.',fr:'Calculé selon la méthode Diyanet, ce n\'est pas le calendrier officiel. Quelques minutes d\'écart sont possibles, davantage pour Fajr et Isha en été en Europe. Suivez votre mosquée.',de:'Nach der Diyanet-Methode berechnet, nicht der offizielle Kalender. Abweichungen von einigen Minuten sind möglich, bei Fajr und Isha im europäischen Sommer mehr. Richten Sie sich nach Ihrer Moschee.'};
 function calcMethod(){
   let v=null; try{ v=localStorage.getItem(METHOD_KEY); }catch(e){}
-  return (v==='13'||v==='3')?+v:(currentLang==='tr'?13:3);
+  return (v==='13'||v==='3')?+v:13;
 }
 // Measured against Diyanet's own 2027 tables: Isha uses 17 degrees in Turkey, but 16 in Europe and the USA
 // Diyanet uses 16 degrees for Isha in these zones and 17 elsewhere (measured against its own 2027 tables)

@@ -105,7 +105,7 @@ async function render(){
     if(BR.logo){const k=Math.min(300/BR.logo.naturalWidth,134/BR.logo.naturalHeight),lw=BR.logo.naturalWidth*k,lh=BR.logo.naturalHeight*k,lx=rtl?L+TW-24-lw:L+24;c.drawImage(BR.logo,lx,1629-lh/2,lw,lh);room=TW-lw-90;tx=rtl?L+30+room/2:L+lw+60+room/2}
     const nm=BR.name||x.ph;text(nm,tx,BR.line?1606:1629,fit(nm,50,600,room),'#12241f',{w:600});
     if(BR.line)text(BR.line,tx,1662,fit(BR.line,27,400,room),'#4a5a54');
-    text('ezanclock.com',W/2,1732,15,'#b9c4df');
+    text(({tr:'Hazırlayan: Regelix',nl:'Gemaakt door Regelix',en:'Made by Regelix',de:'Erstellt von Regelix',fr:'Réalisé par Regelix',ar:'إعداد Regelix',fa:'تهیه‌شده توسط Regelix'})[lang]+(rtl?'، ':', ')+'ezanclock.com',W/2,1732,18,'#d5dced');
     if(!BR.open){c.save();c.translate(W/2,1090);c.rotate(-.5);c.globalAlpha=.34;text(x.pv,0,0,150,'#fff',{w:600});c.restore();c.save();c.translate(W/2,1629);c.rotate(-.08);c.globalAlpha=.2;text(x.pv,0,0,96,'#12241f',{w:600});c.restore()}
   }else{
   // brands: two on each side, the site in the middle
@@ -141,7 +141,7 @@ $('f').onsubmit=e=>{e.preventDefault();find()};
 $('q').oninput=()=>{clearTimeout(timer);const my=++sseq,q=$('q').value.trim();if(q.length<3){closeList();return}
   timer=setTimeout(async()=>{try{const l=await photon(q);if(my!==sseq)return;closeList();l.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=[p.name,p.area,country(p.cc,p.cn)].filter(Boolean).join(', ');b.onclick=()=>{$('q').value=p.name;sseq++;closeList();choose(p)};$('sg').appendChild(b)});$('sg').hidden=!l.length}catch(e){closeList()}},500)};
 document.addEventListener('click',e=>{if(!e.target.closest('#f'))closeList()});
-(async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(PAGES[l]&&l!==PAGE_LANG){u.delete('lang');location.replace(PAGES[l]+(u.size?'?'+u:''));return}$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):lang==='tr'?13:3;ui();
+(async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(PAGES[l]&&l!==PAGE_LANG){u.delete('lang');location.replace(PAGES[l]+(u.size?'?'+u:''));return}$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):13;ui();
   const la=parseFloat(u.get('lat')),lo=parseFloat(u.get('lon'));
   if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180)return choose({name:u.get('n').slice(0,60),area:'',cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo});
   const my=seq;try{const g=await getJson('/api/geo');if(g.city&&g.lat!=null&&my===seq)choose({name:g.city,area:'',cc:g.country,lat:g.lat,lon:g.lon})}catch(e){}})();
