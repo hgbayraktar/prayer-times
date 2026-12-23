@@ -510,6 +510,7 @@ a.tab-btn{text-decoration:none}
   <span><a href="https://aladhan.com" target="_blank" rel="noreferrer">Aladhan</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></span>
 </footer>
 
+<script src="/js/points.js?v=dfb6f2b4"></script>
 <script>
 // ============================
 // SETTINGS
@@ -1375,30 +1376,37 @@ function loadTimes(path,lat,lon){
   }
   return timesCache[key];
 }
-// Aladhan takes the sun's declination for Asr from the wrong moment, up to 3 minutes off. Same formula with the right one.
-function fixAsr(x,extra){
-  const R=Math.PI/180,sn=v=>Math.sin(v*R),cs=v=>Math.cos(v*R),mod=(a,b)=>a-b*Math.floor(a/b);
-  const [D,M,Y]=((x.date&&x.date.gregorian&&x.date.gregorian.date)||'').split('-').map(Number), lat=+x.meta.latitude, lon=+x.meta.longitude;
-  if(!D||!isFinite(lat)||!isFinite(lon)) return;
-  const sun=h=>{ const n=Date.UTC(Y,M-1,D)/864e5-10957.5-lon/360+h/24, g=357.529+0.98560028*n, q=mod(280.459+0.98564736*n,360), L=q+1.915*sn(g)+0.02*sn(2*g), e=23.439-0.00000036*n;
-    return [Math.asin(sn(e)*sn(L))/R, mod(12-q/15+mod(Math.atan2(cs(e)*sn(L),cs(L))/R/15,24),24)]; };
-  const [dec,noon]=sun(13), a=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R))), c=(Math.sin(a)-sn(dec)*sn(lat))/(cs(dec)*cs(lat));
-  if(!(Math.abs(c)<=1)) return;
-  const old=x.timings.Asr, was=+old.slice(0,2)*60+ +old.slice(3,5), utc=(noon+Math.acos(c)/R/15-lon/15)*60+extra;
-  const now=mod(Math.floor(utc+Math.round((was-utc)/15)*15+.5),1440);   // the clock offset is a whole number of quarters
-  if(Math.abs(now-was)<=5) x.timings.Asr=String(Math.floor(now/60)).padStart(2,'0')+':'+String(now%60).padStart(2,'0')+old.slice(5);
-}
+// Diyanet times are calculated here, the same way as on the city pages. Date, time zone and Hijri date come from Aladhan.
+const diyTimes=(()=>{
+const R=Math.PI/180,sn=v=>Math.sin(v*R),cs=v=>Math.cos(v*R),mod=(a,b)=>a-b*Math.floor(a/b);
+function sunAt(n){const g=357.529+0.98560028*n,q=mod(280.459+0.98564736*n,360),L=q+1.915*sn(g)+0.02*sn(2*g),e=23.439-0.00000036*n;
+  return[Math.asin(sn(e)*sn(L))/R,mod(12-q/15+mod(Math.atan2(cs(e)*sn(L),cs(L))/R/15,24),24)]}
+function dayTimes(lat,lon,Y,M,D,off,isha,tune){
+  // Diyanet takes the sun once a day, at 0h UT. Other methods take it at each prayer.
+  const one=tune[1]!==0,n0=Date.UTC(Y,M-1,D)/864e5-10957.5-(one?0:lon/360),at=h=>n0+(one?0:h/24);
+  const ang=(a,h,ccw)=>{const[d,noon]=sunAt(at(h)),v=(-sn(a)-sn(d)*sn(lat))/(cs(d)*cs(lat));if(Math.abs(v)>1)return null;const H=Math.acos(v)/R/15;return ccw?noon-H:noon+H};
+  const dec=sunAt(at(13))[0],asr=ang(-Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R)))/R,13);
+  const t=[ang(18,5,1),ang(.833,6,1),sunAt(at(12))[1],asr,ang(.833,18),ang(isha,18)].map(x=>x===null?null:x+off-lon/15);
+  if(t[1]!==null&&t[4]!==null){const night=mod(t[1]-t[4],24);let p=18/60*night;
+    if(t[0]===null||mod(t[1]-t[0],24)>p)t[0]=t[1]-p;p=isha/60*night;if(t[5]===null||mod(t[5]-t[4],24)>p)t[5]=t[4]+p}
+  return t.map((x,i)=>{if(x===null)return'--:--';const m=Math.floor(mod(x+(tune[i]+.5)/60,24)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')})}
+// the point Diyanet uses for a town: same name within 30 km, else the nearest one within 10 km
+const plain=s=>String(s||'').replace(/ı/g,'i').normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'');
+function dpoint(p){let b=null;const n=plain(p.name);DP.split(';').forEach(l=>{const[t,a,o]=l.split(','),d=Math.hypot(a-p.lat,(((o-p.lon+540)%360)-180)*cs(p.lat))*111,same=n&&t.split('|').includes(n);
+  if(d<(same?30:10)){const s=d-(same?1e3:0);if(!b||s<b[0])b=[s,+a,+o]}});return b?{lat:b[1],lon:b[2]}:p}
+function offset(tz,Y,M,D){const d=new Date(Date.UTC(Y,M-1,D,12)),p={};new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);
+  return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-d)/36e5}
+return (lat,lon,name,tz,Y,M,D)=>{const g=dpoint({lat:+lat,lon:+lon,name});return dayTimes(g.lat,g.lon,Y,M,D,offset(tz,Y,M,D),isha16(tz)?16:17,[0,-7,5,4,7,0])};
+})();
 async function readTimes(path,lat,lon,m){
-  const base=`https://api.aladhan.com/v1/${path}?latitude=${lat}&longitude=${lon}&method=`;
-  const get=async x=>(await fetch(base+x)).json();
-  const d=await get(m);
-  if(d.code===200) (Array.isArray(d.data)?d.data:[d.data]).forEach(x=>fixAsr(x,m===13?4:0));
-  if(m!==13||d.code!==200) return d;
-  const days=x=>Array.isArray(x.data)?x.data:[x.data];
-  if(!isha16(days(d)[0].meta.timezone)) return d;
-  const e=await get('99&methodSettings=18,null,16');
-  if(e.code!==200) throw new Error('Isha not available');
-  days(d).forEach((x,i)=>{ x.timings.Isha=days(e)[i].timings.Isha; });
+  const d=await(await fetch(`https://api.aladhan.com/v1/${path}?latitude=${lat}&longitude=${lon}&method=${m}`)).json();
+  if(d.code!==200||m!==13) return d;
+  const a=path.split('/'), k=a[0]==='timings'?a[1].split('-').map(Number).reverse():[+a[1],+a[2],0];
+  const name=document.getElementById('locationInfo').textContent.split(',')[0];
+  (Array.isArray(d.data)?d.data:[d.data]).forEach((x,i)=>{
+    const t=diyTimes(lat,lon,name,x.meta.timezone,k[0],k[1],k[2]||i+1);
+    ['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].forEach((p,n)=>{ if(t[n]!=='--:--') x.timings[p]=t[n]; });
+  });
   return d;
 }
 function renderMethod(){
