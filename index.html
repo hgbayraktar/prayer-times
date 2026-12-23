@@ -250,6 +250,13 @@ a.tab-btn{text-decoration:none}
 [dir=rtl] .cp-dir{font-size:1rem}
 .qibla-dir-info{margin-bottom:1rem}
 @media(max-width:600px){.photo-band{min-height:118px;padding:.8rem 1.1rem}.panel.joined{padding-top:.9rem}.qibla-turn{margin-top:.3rem}}
+
+.bizs{display:block;background:#e2b557;color:#1a1405;text-align:center;font-weight:600;padding:.7rem 1rem;text-decoration:none;line-height:1.35}.bizs span{text-decoration:underline;text-underline-offset:3px}.bizs:hover,.bizs:focus-visible{background:#efc873;color:#1a1405}
+.biz{display:grid;background:#e2b557;color:#1a1405;border-radius:16px;overflow:hidden;margin:1.75rem 0;text-decoration:none}.biz:hover{background:#efc873;color:#1a1405}
+.biz .bt{display:block;padding:1.4rem 1.25rem .4rem}.biz b{display:block;font-size:clamp(1.55rem,5vw,2.3rem);line-height:1.12;font-weight:600;letter-spacing:-.015em;text-wrap:balance}.biz .bx{display:block;margin-top:.7rem;font-size:1.05rem;line-height:1.5;max-width:46ch;color:#2b2208}
+.biz .br{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.1rem;margin:1.1rem 0 1rem}.biz .bg{background:#12241f;color:#fff;border-radius:8px;padding:.85rem 1.25rem;font-weight:600}.biz .bp{font-size:1.2rem;font-weight:600}
+.biz img{display:block;width:min(78%,340px);height:auto;margin:.3rem auto 1.6rem;border-radius:8px;transform:rotate(-2deg);box-shadow:0 10px 34px rgba(26,20,5,.45)}
+@media(min-width:760px){.biz{grid-template-columns:1fr 340px;align-items:center}.biz .bt{padding:2rem 1rem 2rem 2rem}.biz img{width:320px;margin:26px 0}[dir=rtl] .biz .bt{padding:2rem 2rem 2rem 1rem}}
 </style>
 <script type="application/ld+json">
 {
@@ -291,6 +298,7 @@ a.tab-btn{text-decoration:none}
   </div>
 </div></div>
 
+<a class="bizs" href="/isletme-imsakiyesi/"><span>Dükkânına logolu Ramazan 2027 imsakiyesi: 25 euro + btw</span></a>
 <div class="container">
   <header class="top-bar">
     <div class="logo"><img src="/favicon.svg?v=3" width="30" height="30" alt="">EzanClock</div>
@@ -349,6 +357,7 @@ a.tab-btn{text-decoration:none}
       </div>
     </div>
 
+    <a class="biz" href="/isletme-imsakiyesi/"><span class="bt"><b>Dükkânın için logolu imsakiye</b><span class="bx">Lokanta, kasap, market veya fırın: logonu ekle, şehrini seç, imsakiyeni hemen gör. Müşterin 29 gün boyunca senin adına baksın.</span><span class="br"><span class="bg">Logonla ücretsiz dene</span><span class="bp">25 euro + btw</span></span></span><img src="/img/biz/tr.webp" width="640" height="601" alt="Örnek Lokantası için logolu Ramazan 2027 imsakiyesi, Rotterdam" loading="lazy"></a>
     <div class="notif-banner" id="notifBanner">
       <div class="notif-text"><strong id="notifStrong"></strong><span id="notifDesc"></span></div>
       <button class="btn-notif" onclick="requestNotification()" id="notifBannerBtn"></button>
@@ -384,6 +393,7 @@ a.tab-btn{text-decoration:none}
 
   <div class="tab-content" id="tab-content-ramazan">
     <p style="margin:0 0 1rem"><a id="imsakLink" class="imsak-link" href="/imsakiye/"></a></p>
+    <a class="biz" href="/isletme-imsakiyesi/"><span class="bt"><b>Dükkânın için logolu imsakiye</b><span class="bx">Lokanta, kasap, market veya fırın: logonu ekle, şehrini seç, imsakiyeni hemen gör. Müşterin 29 gün boyunca senin adına baksın.</span><span class="br"><span class="bg">Logonla ücretsiz dene</span><span class="bp">25 euro + btw</span></span></span><img src="/img/biz/tr.webp" width="640" height="601" alt="Örnek Lokantası için logolu Ramazan 2027 imsakiyesi, Rotterdam" loading="lazy"></a>
     <div class="ramazan-hero">
       <div class="ramazan-ar" lang="ar">رَمَضَان مُبَارَك</div>
       <div class="ramazan-sub" id="ramazanSubtitle"></div>
@@ -779,6 +789,7 @@ const T = {
   }
 };
 
+const BIZ={"tr": ["Dükkânına logolu Ramazan 2027 imsakiyesi: 25 euro + btw", "Dükkânın için logolu imsakiye", "Lokanta, kasap, market veya fırın: logonu ekle, şehrini seç, imsakiyeni hemen gör. Müşterin 29 gün boyunca senin adına baksın.", "25 euro + btw", "Logonla ücretsiz dene", "Örnek Lokantası için logolu Ramazan 2027 imsakiyesi, Rotterdam", "/isletme-imsakiyesi/", "/img/biz/tr.webp"], "nl": ["Ramadankalender 2027 met het logo van je zaak: € 25 excl. btw", "Ramadankalender met jouw logo", "Restaurant, slagerij, supermarkt of bakkerij: voeg je logo toe, kies je stad en bekijk je kalender meteen. Je klanten zien 29 dagen lang jouw naam.", "€ 25 excl. btw", "Probeer gratis met je logo", "Ramadankalender 2027 met logo voor een restaurant in Amsterdam", "/ramadankalender-met-logo/", "/img/biz/nl.webp"], "en": ["Ramadan 2027 calendar with your shop’s logo: €25 excl. VAT", "A Ramadan calendar with your logo", "Restaurant, butcher, supermarket or bakery: add your logo, choose your city and see your calendar at once. Your customers see your name for 29 days.", "€25 excl. VAT", "Try it free with your logo", "Ramadan 2027 calendar with logo for a restaurant in London", "/ramadan-timetable-with-logo/", "/img/biz/en.webp"], "de": ["Ramadankalender 2027 mit deinem Logo: 25 € zzgl. MwSt.", "Ramadankalender mit deinem Logo", "Restaurant, Metzgerei, Supermarkt oder Bäckerei: Logo hinzufügen, Stadt wählen, Kalender sofort ansehen. Deine Kunden sehen 29 Tage lang deinen Namen.", "25 € zzgl. MwSt.", "Kostenlos mit deinem Logo testen", "Ramadankalender 2027 mit Logo für ein Restaurant in Berlin", "/ramadankalender-mit-logo/", "/img/biz/de.webp"], "fr": ["Calendrier du Ramadan 2027 avec votre logo : 25 € HT", "Un calendrier du Ramadan à votre logo", "Boucherie, restaurant, épicerie ou boulangerie : ajoutez votre logo, choisissez votre ville et voyez aussitôt votre calendrier. Vos clients voient votre nom pendant 29 jours.", "25 € HT", "Essayer gratuitement avec mon logo", "Calendrier du Ramadan 2027 avec logo pour une boucherie à Marseille", "/calendrier-ramadan-avec-logo/", "/img/biz/fr.webp"], "ar": ["إمساكية رمضان 2027 بشعار متجرك: 25 يورو دون الضريبة", "إمساكية رمضان بشعار متجرك", "مطعم أو جزارة أو بقالة أو مخبز: أضف شعارك واختر مدينتك وشاهد إمساكيتك فورًا. يرى زبائنك اسمك طوال 29 يومًا.", "25 يورو دون الضريبة", "جرّبها مجانًا بشعارك", "إمساكية رمضان 2027 بشعار مطعم في لندن", "/ramadan-timetable-with-logo/", "/img/biz/en.webp"], "fa": ["جدول رمضان با لوگوی فروشگاه شما: ۲۵ یورو بدون مالیات", "جدول رمضان با لوگوی شما", "رستوران، قصابی، سوپرمارکت یا نانوایی: لوگوی خود را اضافه کنید، شهر را انتخاب کنید و جدول را همان لحظه ببینید. مشتریان ۲۹ روز نام شما را می‌بینند.", "۲۵ یورو بدون مالیات", "رایگان با لوگوی خود امتحان کنید", "جدول رمضان با لوگو برای رستورانی در لندن", "/ramadan-timetable-with-logo/", "/img/biz/en.webp"]};
 // ============================
 // Dutch, and labels that were missing in the other languages
 // ============================
@@ -830,6 +841,7 @@ Object.keys(T).forEach(l=>{ if(l!=='nl') T[l].info.splice(5,1); });
 
 // The Ottoman reading pages are in Turkish, so they are linked on the Turkish page only
 function showOsmanlicaLinks(){ ['osmBox','tab-osm'].forEach(id=>{ document.getElementById(id).style.display=currentLang==='tr'?'':'none'; });
+  const bz=BIZ[currentLang]||BIZ.tr; document.querySelectorAll('.bizs').forEach(x=>{x.href=bz[6];x.firstElementChild.textContent=bz[0]}); document.querySelectorAll('.biz').forEach(x=>{x.href=bz[6];const s=(q,v)=>{x.querySelector(q).textContent=v};s('b',bz[1]);s('.bx',bz[2]);s('.bp',bz[3]);s('.bg',bz[4]);const i=x.querySelector('img');i.src=bz[7];i.alt=bz[5]});
   const il=document.getElementById('imsakLink'); il.textContent={tr:'Kendi yerinin imsakiyesini PDF olarak hazırla',nl:'Maak een Ramadankalender voor je eigen plaats',en:'Make a Ramadan timetable for your own town',de:'Ramadankalender für deinen Ort erstellen',fr:'Créer le calendrier du Ramadan de votre ville',ar:'أنشئ إمساكية لمدينتك أو قريتك',fa:'جدول رمضان شهر خود را بسازید'}[currentLang]; il.href={tr:'/imsakiye/',nl:'/ramadankalender/',en:'/ramadan-timetable/',de:'/ramadan-kalender/',fr:'/calendrier-ramadan/',ar:'/ar/imsakiyah/',fa:'/fa/ramadan/'}[currentLang]||'/imsakiye/';
   ['tr','nl','en','de','fr'].forEach(k=>document.getElementById('cityLinks'+k[0].toUpperCase()+k[1]).style.display=k===currentLang?'':'none'); }
 
