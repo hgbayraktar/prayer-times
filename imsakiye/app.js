@@ -58,21 +58,21 @@ function closeList(){$('sg').innerHTML='';$('sg').hidden=true}
 /* ---- the sheet, A4 at 150 dpi, drawn twice as large ---- */
 const W=1240,H=1754,IMG={};
 const load=(k,s)=>IMG[k]||(IMG[k]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s}));
-async function render(){
-  const x=TX[lang],rtl=RTL(lang),light=false,m=+$('meth').value,cv=$('sheet'),S=2,my=seq;
+async function render(o={}){
+  const x=TX[lang],rtl=RTL(lang),light=false,m=+$('meth').value,cv=o.cv||$('sheet'),S=o.s||2,B0=o.b||0,my=seq;
   const fa=s=>lang==='fa'?String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):String(s);
   const [bg,mp,zz,rz]=await Promise.all([load('bg','/imsakiye/kabe.webp'),load('mp','/imsakiye/mapawri.webp'),load('zz','/imsakiye/zzpbox.webp'),load('rz','/imsakiye/rizelli.svg'),document.fonts.load('600 40px Readex','Şığ'),document.fonts.load('400 40px Readex','ab'),document.fonts.load('600 40px Readex','رمضان'),document.fonts.load('60px Amiri','رمضان')]);
   if(my!==seq)return;
-  cv.width=W*S;cv.height=H*S;const c=cv.getContext('2d');c.scale(S,S);
+  cv.width=o.w||W*S;cv.height=o.h||H*S;const c=cv.getContext('2d');if(o.w){c.imageSmoothingQuality='high'}c.scale(S,S);c.translate(B0,B0);
   const gold=light?'#8a5f10':'#e9c983',ink=light?'#12234a':'#fff',soft=light?'#51607f':'#b9c4df',night='#070e24';
-  c.fillStyle=light?'#fff':night;c.fillRect(0,0,W,H);
+  c.fillStyle=light?'#fff':night;c.fillRect(-B0-3,-B0-3,W+2*B0+6,H+2*B0+6);
   const text=(s,px,py,size,color,o={})=>{c.font=`${o.w||400} ${size}px ${o.f||'Readex'}, Readex, sans-serif`;c.fillStyle=color;c.textAlign=o.a||'center';c.direction=rtl?'rtl':'ltr';c.textBaseline='middle';c.fillText(s,px,py)};
   const fit=(s,size,w,max)=>{do{c.font=`${w} ${size}px Readex, sans-serif`;size-=2}while(c.measureText(s).width>max&&size>22);return size+2};
   const rr=(a,b,w,h,r)=>{c.beginPath();c.roundRect(a,b,w,h,r)};
   let top;
   if(!light){
-    const k=W/bg.naturalWidth;c.drawImage(bg,0,-388,W,bg.naturalHeight*k);
-    const g=c.createLinearGradient(0,0,0,H);[[0,.97],[.13,.95],[.155,.88],[.19,.4],[.23,.08],[.38,.05],[.43,.6],[.6,1]].forEach(v=>g.addColorStop(v[0],`rgba(7,14,36,${v[1]})`));c.fillStyle=g;c.fillRect(0,0,W,H);
+    const k=(W+2*B0)/bg.naturalWidth;c.drawImage(bg,-B0,-388-B0,W+2*B0,bg.naturalHeight*k);
+    const g=c.createLinearGradient(0,0,0,H);[[0,.97],[.13,.95],[.155,.88],[.19,.4],[.23,.08],[.38,.05],[.43,.6],[.6,1]].forEach(v=>g.addColorStop(v[0],`rgba(7,14,36,${v[1]})`));c.fillStyle=g;c.fillRect(-B0-3,-B0-3,W+2*B0+6,H+2*B0+6);
     let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<190;i++){const sx=rnd()*W,sy=Math.pow(rnd(),1.4)*270;const al=rnd(),sz=rnd();if(sx>300&&sx<940&&sy>18)continue;c.fillStyle=`rgba(255,255,255,${.15+al*.6})`;c.beginPath();c.arc(sx,sy,.5+sz*1.1,0,7);c.fill()}
     top=684;
   }else top=292;
@@ -100,13 +100,13 @@ async function render(){
   c.restore();rr(L,top,TW,bottom-top,18);c.strokeStyle=light?'#12234a':'rgba(233,201,131,.75)';c.lineWidth=1.6;c.stroke();
   text(f(days[25].d,{day:'numeric',month:'long'})+': '+x.qadr+'. '+(m===13?x.m13:x.m3)+' '+x.note,W/2,BR?1520:1624,fit(x.qadr+x.m3+x.note+'xxxxxxxxxxxxxx',16,400,1100),soft);
   if(BR){
-    rr(L,1544,TW,170,18);c.fillStyle='#fbf7ec';c.fill();c.strokeStyle='#e9c983';c.lineWidth=2;c.stroke();
+    rr(L,1540,TW,162,18);c.fillStyle='#fbf7ec';c.fill();c.strokeStyle='#e9c983';c.lineWidth=2;c.stroke();
     let tx=W/2,room=TW-80;
-    if(BR.logo){const k=Math.min(300/BR.logo.naturalWidth,134/BR.logo.naturalHeight),lw=BR.logo.naturalWidth*k,lh=BR.logo.naturalHeight*k,lx=rtl?L+TW-24-lw:L+24;c.drawImage(BR.logo,lx,1629-lh/2,lw,lh);room=TW-lw-90;tx=rtl?L+30+room/2:L+lw+60+room/2}
-    const nm=BR.name||x.ph;text(nm,tx,BR.line?1606:1629,fit(nm,50,600,room),'#12241f',{w:600});
-    if(BR.line)text(BR.line,tx,1662,fit(BR.line,27,400,room),'#4a5a54');
-    text(({tr:'Hazırlayan: Regelix',nl:'Gemaakt door Regelix',en:'Made by Regelix',de:'Erstellt von Regelix',fr:'Réalisé par Regelix',ar:'إعداد Regelix',fa:'تهیه‌شده توسط Regelix'})[lang]+(rtl?'، ':', ')+'ezanclock.com',W/2,1732,18,'#d5dced');
-    if(!BR.open){c.save();c.translate(W/2,1090);c.rotate(-.5);c.globalAlpha=.34;text(x.pv,0,0,150,'#fff',{w:600});c.restore();c.save();c.translate(W/2,1629);c.rotate(-.08);c.globalAlpha=.2;text(x.pv,0,0,96,'#12241f',{w:600});c.restore()}
+    if(BR.logo){const k=Math.min(300/BR.logo.naturalWidth,130/BR.logo.naturalHeight),lw=BR.logo.naturalWidth*k,lh=BR.logo.naturalHeight*k,lx=rtl?L+TW-24-lw:L+24;c.drawImage(BR.logo,lx,1621-lh/2,lw,lh);room=TW-lw-90;tx=rtl?L+30+room/2:L+lw+60+room/2}
+    const nm=BR.name||x.ph;text(nm,tx,BR.line?1598:1621,fit(nm,50,600,room),'#12241f',{w:600});
+    if(BR.line)text(BR.line,tx,1654,fit(BR.line,27,400,room),'#4a5a54');
+    text(({tr:'Hazırlayan: Regelix',nl:'Gemaakt door Regelix',en:'Made by Regelix',de:'Erstellt von Regelix',fr:'Réalisé par Regelix',ar:'إعداد Regelix',fa:'تهیه‌شده توسط Regelix'})[lang]+(rtl?'، ':', ')+'ezanclock.com',W/2,1720,17,'#d5dced');
+    if(!BR.open){c.save();c.translate(W/2,1090);c.rotate(-.5);c.globalAlpha=.34;text(x.pv,0,0,150,'#fff',{w:600});c.restore();c.save();c.translate(W/2,1621);c.rotate(-.08);c.globalAlpha=.2;text(x.pv,0,0,96,'#12241f',{w:600});c.restore()}
   }else{
   // brands: two on each side, the site in the middle
   if(light){c.fillStyle='#0c1a48';rr(L,1644,TW,94,14);c.fill()}
@@ -125,10 +125,12 @@ async function render(){
 const fname=()=>TX[lang].file+'-2027-'+(place.name.normalize('NFKD').replace(/ı/g,'i').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'ezanclock');
 const blob=(t,q)=>new Promise(r=>$('sheet').toBlob(r,t,q));
 function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-async function pdfBlob(){const j=new Uint8Array(await(await blob('image/jpeg',.9)).arrayBuffer()),e=new TextEncoder(),parts=[],at=[];let n=0;const add=v=>{const b=typeof v==='string'?e.encode(v):v;parts.push(b);n+=b.length},obj=(i,s)=>{at[i]=n;add(i+' 0 obj\n'+s)};
-  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>\nendobj\n');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>\nendobj\n');
-  const s='q 595.28 0 0 841.89 0 0 cm /I Do Q';obj(4,`<</Length ${s.length}>>\nstream\n${s}\nendstream\nendobj\n`);obj(5,`<</Type/XObject/Subtype/Image/Width ${W*2}/Height ${H*2}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n');
+async function pdfBlob(q){const cw=q?q.cv.width:W*2,ch=q?q.cv.height:H*2,pt=v=>(v*72/25.4).toFixed(2),pw=q?pt(q.mm[0]+6):'595.28',ph=q?pt(q.mm[1]+6):'841.89',box=q?`/TrimBox[${pt(3)} ${pt(3)} ${pt(q.mm[0]+3)} ${pt(q.mm[1]+3)}]/BleedBox[0 0 ${pw} ${ph}]`:'';const j=new Uint8Array(await(await(q?new Promise(r=>q.cv.toBlob(r,'image/jpeg',.95)):blob('image/jpeg',.9))).arrayBuffer()),e=new TextEncoder(),parts=[],at=[];let n=0;const add=v=>{const b=typeof v==='string'?e.encode(v):v;parts.push(b);n+=b.length},obj=(i,s)=>{at[i]=n;add(i+' 0 obj\n'+s)};
+  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>\nendobj\n');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]${box}/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>\nendobj\n`);
+  const s=`q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;obj(4,`<</Length ${s.length}>>\nstream\n${s}\nendstream\nendobj\n`);obj(5,`<</Type/XObject/Subtype/Image/Width ${cw}/Height ${ch}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n');
   const xr=n;add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(i=>String(at[i]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+// print sheet with 3 mm bleed on every side, 300 dpi unless the device cannot hold the canvas
+async function printSheet(size,dpi=300){const mm=size==='A3'?[297,420]:[210,297],b=3*W/mm[0],w=Math.round((mm[0]+6)/25.4*dpi),h=Math.round((mm[1]+6)/25.4*dpi),cv=document.createElement('canvas');await render({cv,s:w/(W+2*b),b,w,h});return{cv,mm}}
 $('pdf').onclick=async()=>save(await pdfBlob(),fname()+'.pdf');
 $('img').onclick=async()=>save(await blob('image/jpeg',.92),fname()+'.jpg');
 if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))$('share').hidden=false;
