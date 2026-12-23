@@ -1,17 +1,17 @@
 const TX={
-tr:{ram:'Ramazan 1448 imsakiyesi',cols:['Ramazan','Tarih','Gün','İmsak','Güneş','Öğle','İkindi','İftar','Yatsı'],eid:'Ramazan Bayramı mübarek olsun',qadr:'Kadir Gecesi',by:'Hazırlayan ve destekleyenler',m13:'Vakitler Diyanet yöntemiyle hesaplandı.',m3:'Vakitler Dünya İslam Birliği (MWL) yöntemiyle hesaplandı.',note:'Tarihler Diyanet takvimine göre.',
+tr:{pv:'ÖNİZLEME',ph:'İşletmenin adı',ram:'Ramazan 1448 imsakiyesi',cols:['Ramazan','Tarih','Gün','İmsak','Güneş','Öğle','İkindi','İftar','Yatsı'],eid:'Ramazan Bayramı mübarek olsun',qadr:'Kadir Gecesi',by:'Hazırlayan ve destekleyenler',m13:'Vakitler Diyanet yöntemiyle hesaplandı.',m3:'Vakitler Dünya İslam Birliği (MWL) yöntemiyle hesaplandı.',note:'Tarihler Diyanet takvimine göre.',
  h:'Kendi imsakiyeni hazırla',p:'Köyünü, kasabanı veya şehrini yaz. Ramazan 2027 imsakiyen hemen hazır, PDF ya da resim olarak indir.',place:'Köy, kasaba, ilçe veya şehir',find:'Hazırla',lang:'İmsakiyenin dili',meth:'Hesap yöntemi',o13:'Diyanet',o3:'Dünya İslam Birliği',ink:'Beyaz zemin, az mürekkep',pdf:'PDF indir',img:'Resim indir',share:'Paylaş',load:'Hazırlanıyor...',nf:'Bu yer bulunamadı. Yazımı kontrol et veya il adını da ekle.',err:'Vakitler alınamadı. Bağlantını kontrol edip tekrar dene.',file:'imsakiye'},
-nl:{ram:'Ramadankalender 1448',cols:['Ramadan','Datum','Dag','Fajr','Zon op','Dhuhr','Asr','Iftar','Isha'],eid:'Eid Mubarak, fijn Suikerfeest',qadr:'Laylat al-Qadr',by:'Gemaakt en gesteund door',m13:'Tijden berekend volgens de methode van Diyanet.',m3:'Tijden berekend volgens de Muslim World League.',note:'Data volgens de kalender van Diyanet.',
+nl:{pv:'VOORBEELD',ph:'Naam van je zaak',ram:'Ramadankalender 1448',cols:['Ramadan','Datum','Dag','Fajr','Zon op','Dhuhr','Asr','Iftar','Isha'],eid:'Eid Mubarak, fijn Suikerfeest',qadr:'Laylat al-Qadr',by:'Gemaakt en gesteund door',m13:'Tijden berekend volgens de methode van Diyanet.',m3:'Tijden berekend volgens de Muslim World League.',note:'Data volgens de kalender van Diyanet.',
  h:'Maak je eigen Ramadankalender',p:'Typ je dorp of stad. Je kalender voor Ramadan 2027 staat meteen klaar als pdf of afbeelding.',place:'Dorp of stad',find:'Maak kalender',lang:'Taal van de kalender',meth:'Rekenmethode',o13:'Diyanet',o3:'Muslim World League',ink:'Witte achtergrond, weinig inkt',pdf:'Pdf downloaden',img:'Afbeelding downloaden',share:'Delen',load:'Bezig...',nf:'Deze plaats is niet gevonden. Controleer de spelling of voeg de provincie toe.',err:'De tijden konden niet worden opgehaald. Controleer je verbinding en probeer het opnieuw.',file:'ramadankalender'},
-en:{ram:'Ramadan 1448 timetable',cols:['Ramadan','Date','Day','Fajr','Sunrise','Dhuhr','Asr','Iftar','Isha'],eid:'Eid Mubarak',qadr:'Laylat al-Qadr',by:'Made and supported by',m13:'Times calculated with the Diyanet method.',m3:'Times calculated with the Muslim World League method.',note:'Dates follow the Diyanet calendar.',
+en:{pv:'PREVIEW',ph:'Your business name',ram:'Ramadan 1448 timetable',cols:['Ramadan','Date','Day','Fajr','Sunrise','Dhuhr','Asr','Iftar','Isha'],eid:'Eid Mubarak',qadr:'Laylat al-Qadr',by:'Made and supported by',m13:'Times calculated with the Diyanet method.',m3:'Times calculated with the Muslim World League method.',note:'Dates follow the Diyanet calendar.',
  h:'Make your own Ramadan timetable',p:'Type your village, town or city. Your Ramadan 2027 timetable is ready at once as a PDF or an image.',place:'Village, town or city',find:'Make timetable',lang:'Timetable language',meth:'Method',o13:'Diyanet',o3:'Muslim World League',ink:'White background, less ink',pdf:'Download PDF',img:'Download image',share:'Share',load:'Working...',nf:'Place not found. Check the spelling or add the region.',err:'Could not load the times. Check your connection and try again.',file:'ramadan-timetable'},
-de:{ram:'Ramadankalender 1448',cols:['Ramadan','Datum','Tag','Fadschr','Aufgang','Dhuhr','Asr','Iftar','Ischa'],eid:'Eid Mubarak, frohes Zuckerfest',qadr:'Lailat al-Qadr',by:'Erstellt und unterstützt von',m13:'Zeiten nach der Diyanet-Methode berechnet.',m3:'Zeiten nach der Methode der Muslim World League berechnet.',note:'Daten nach dem Diyanet-Kalender.',
+de:{pv:'VORSCHAU',ph:'Name deines Geschäfts',ram:'Ramadankalender 1448',cols:['Ramadan','Datum','Tag','Fadschr','Aufgang','Dhuhr','Asr','Iftar','Ischa'],eid:'Eid Mubarak, frohes Zuckerfest',qadr:'Lailat al-Qadr',by:'Erstellt und unterstützt von',m13:'Zeiten nach der Diyanet-Methode berechnet.',m3:'Zeiten nach der Methode der Muslim World League berechnet.',note:'Daten nach dem Diyanet-Kalender.',
  h:'Eigenen Ramadankalender erstellen',p:'Gib dein Dorf oder deine Stadt ein. Dein Kalender für Ramadan 2027 ist sofort als PDF oder Bild fertig.',place:'Dorf oder Stadt',find:'Erstellen',lang:'Sprache des Kalenders',meth:'Methode',o13:'Diyanet',o3:'Muslim World League',ink:'Weißer Hintergrund, wenig Tinte',pdf:'PDF herunterladen',img:'Bild herunterladen',share:'Teilen',load:'Wird erstellt...',nf:'Ort nicht gefunden. Prüfe die Schreibweise oder ergänze die Region.',err:'Die Zeiten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.',file:'ramadankalender'},
-fr:{ram:'Calendrier du Ramadan 1448',cols:['Ramadan','Date','Jour','Fajr','Lever','Dhuhr','Asr','Iftar','Isha'],eid:'Aïd Moubarak',qadr:'Laylat al-Qadr',by:'Créé et soutenu par',m13:'Horaires calculés selon la méthode du Diyanet.',m3:'Horaires calculés selon la Ligue islamique mondiale.',note:'Dates selon le calendrier du Diyanet.',
+fr:{pv:'APERÇU',ph:'Nom de votre commerce',ram:'Calendrier du Ramadan 1448',cols:['Ramadan','Date','Jour','Fajr','Lever','Dhuhr','Asr','Iftar','Isha'],eid:'Aïd Moubarak',qadr:'Laylat al-Qadr',by:'Créé et soutenu par',m13:'Horaires calculés selon la méthode du Diyanet.',m3:'Horaires calculés selon la Ligue islamique mondiale.',note:'Dates selon le calendrier du Diyanet.',
  h:'Créez votre calendrier du Ramadan',p:'Saisissez votre village ou votre ville. Votre calendrier du Ramadan 2027 est prêt aussitôt, en PDF ou en image.',place:'Village ou ville',find:'Créer',lang:'Langue du calendrier',meth:'Méthode',o13:'Diyanet',o3:'Ligue islamique mondiale',ink:"Fond blanc, peu d'encre",pdf:'Télécharger le PDF',img:"Télécharger l'image",share:'Partager',load:'Création...',nf:"Lieu introuvable. Vérifiez l'orthographe ou ajoutez la région.",err:'Impossible de charger les horaires. Vérifiez votre connexion et réessayez.',file:'calendrier-ramadan'},
-ar:{ram:'إمساكية رمضان ١٤٤٨',cols:['رمضان','التاريخ','اليوم','الفجر','الشروق','الظهر','العصر','الإفطار','العشاء'],eid:'عيد فطر مبارك',qadr:'ليلة القدر',by:'إعداد ودعم',m13:'حُسبت المواقيت وفق طريقة ديانت التركية.',m3:'حُسبت المواقيت وفق رابطة العالم الإسلامي.',note:'التواريخ حسب تقويم ديانت.',
+ar:{pv:'معاينة',ph:'اسم متجرك',ram:'إمساكية رمضان ١٤٤٨',cols:['رمضان','التاريخ','اليوم','الفجر','الشروق','الظهر','العصر','الإفطار','العشاء'],eid:'عيد فطر مبارك',qadr:'ليلة القدر',by:'إعداد ودعم',m13:'حُسبت المواقيت وفق طريقة ديانت التركية.',m3:'حُسبت المواقيت وفق رابطة العالم الإسلامي.',note:'التواريخ حسب تقويم ديانت.',
  h:'أنشئ إمساكيتك',p:'اكتب اسم قريتك أو مدينتك، وستجد إمساكية رمضان 2027 جاهزة للتحميل بصيغة PDF أو صورة.',place:'القرية أو المدينة',find:'إنشاء',lang:'لغة الإمساكية',meth:'طريقة الحساب',o13:'ديانت',o3:'رابطة العالم الإسلامي',ink:'خلفية بيضاء وحبر أقل',pdf:'تحميل PDF',img:'تحميل الصورة',share:'مشاركة',load:'جارٍ الإعداد...',nf:'لم يُعثر على المكان. تحقق من الكتابة أو أضف اسم المنطقة.',err:'تعذر تحميل المواقيت. تحقق من الاتصال وحاول مجدداً.',file:'imsakiya'},
-fa:{ram:'اوقات شرعی رمضان ۱۴۴۸',cols:['رمضان','تاریخ','روز','اذان صبح','طلوع','ظهر','عصر','افطار','عشا'],eid:'عید فطر مبارک',qadr:'شب قدر',by:'تهیه و پشتیبانی',m13:'اوقات به روش دیانت ترکیه محاسبه شده است.',m3:'اوقات به روش اتحادیه جهانی مسلمانان محاسبه شده است.',note:'تاریخ‌ها بر اساس تقویم دیانت است.',
+fa:{pv:'پیش‌نمایش',ph:'نام کسب‌وکار شما',ram:'اوقات شرعی رمضان ۱۴۴۸',cols:['رمضان','تاریخ','روز','اذان صبح','طلوع','ظهر','عصر','افطار','عشا'],eid:'عید فطر مبارک',qadr:'شب قدر',by:'تهیه و پشتیبانی',m13:'اوقات به روش دیانت ترکیه محاسبه شده است.',m3:'اوقات به روش اتحادیه جهانی مسلمانان محاسبه شده است.',note:'تاریخ‌ها بر اساس تقویم دیانت است.',
  h:'جدول رمضان خود را بسازید',p:'نام روستا یا شهر خود را بنویسید. جدول رمضان ۲۰۲۷ فوراً به صورت PDF یا تصویر آماده است.',place:'روستا یا شهر',find:'بساز',lang:'زبان جدول',meth:'روش محاسبه',o13:'دیانت',o3:'اتحادیه جهانی مسلمانان',ink:'زمینه سفید، جوهر کمتر',pdf:'دانلود PDF',img:'دانلود تصویر',share:'اشتراک‌گذاری',load:'در حال آماده‌سازی...',nf:'مکان پیدا نشد. املا را بررسی کنید یا نام استان را اضافه کنید.',err:'اوقات بارگذاری نشد. اتصال را بررسی کنید و دوباره امتحان کنید.',file:'ramadan'}};
 // every language has its own page
 const PAGES={tr:'/imsakiye/',nl:'/ramadankalender/',en:'/ramadan-timetable/',de:'/ramadan-kalender/',fr:'/calendrier-ramadan/',ar:'/ar/imsakiyah/',fa:'/fa/ramadan/'};
@@ -83,7 +83,7 @@ async function render(){
   const f=(d,o)=>new Intl.DateTimeFormat(LOCALE[lang]||lang,{timeZone:'UTC',...o}).format(d);
   const days=allDays(place,m),range=f(days[0].d,{day:'numeric',month:'long'})+' – '+f(days[28].d,{day:'numeric',month:'long',year:'numeric'});
   text(x.ram+(rtl?'، ':', ')+range,W/2,light?246:232,fit(x.ram+range,25,500,1080),gold,{w:500});
-  const L=62,TW=W-124,bottom=1604,hh=40,rh=(bottom-top-hh)/30;
+  const BR=window.BRAND?BRAND():null,L=62,TW=W-124,bottom=BR?1500:1604,hh=40,rh=(bottom-top-hh)/30;
   const cw=[.1,.14,.09,.115,.105,.105,.105,.125,.115],xs=[];let a=0;cw.forEach(v=>{const w=v*TW;xs.push(rtl?L+TW-a-w/2:L+a+w/2);a+=w});
   rr(L,top,TW,bottom-top,18);c.fillStyle=light?'#fff':'rgba(7,14,36,.8)';c.fill();
   c.save();c.clip();
@@ -98,7 +98,16 @@ async function render(){
     text(fa(i+1),xs[0],mid,19,ink,{w:600});text(f(q.d,{day:'numeric',month:'short'}),xs[1],mid,18,ink);text(f(q.d,{weekday:'short'}),xs[2],mid,18,fri?gold:soft,{w:fri?600:400});
     [0,1,2,3,4,5].forEach(j=>text(fa(q.t[j]),xs[j+3],mid,j===0||j===4?20:18,j===0||j===4?(light?'#6d4908':'#ffe3a6'):ink,{w:j===0||j===4?600:400}))});
   c.restore();rr(L,top,TW,bottom-top,18);c.strokeStyle=light?'#12234a':'rgba(233,201,131,.75)';c.lineWidth=1.6;c.stroke();
-  text(f(days[25].d,{day:'numeric',month:'long'})+': '+x.qadr+'. '+(m===13?x.m13:x.m3)+' '+x.note,W/2,1624,fit(x.qadr+x.m3+x.note+'xxxxxxxxxxxxxx',16,400,1100),soft);
+  text(f(days[25].d,{day:'numeric',month:'long'})+': '+x.qadr+'. '+(m===13?x.m13:x.m3)+' '+x.note,W/2,BR?1520:1624,fit(x.qadr+x.m3+x.note+'xxxxxxxxxxxxxx',16,400,1100),soft);
+  if(BR){
+    rr(L,1544,TW,170,18);c.fillStyle='#fbf7ec';c.fill();c.strokeStyle='#e9c983';c.lineWidth=2;c.stroke();
+    let tx=W/2,room=TW-80;
+    if(BR.logo){const k=Math.min(300/BR.logo.naturalWidth,134/BR.logo.naturalHeight),lw=BR.logo.naturalWidth*k,lh=BR.logo.naturalHeight*k,lx=rtl?L+TW-24-lw:L+24;c.drawImage(BR.logo,lx,1629-lh/2,lw,lh);room=TW-lw-90;tx=rtl?L+30+room/2:L+lw+60+room/2}
+    const nm=BR.name||x.ph;text(nm,tx,BR.line?1606:1629,fit(nm,50,600,room),'#12241f',{w:600});
+    if(BR.line)text(BR.line,tx,1662,fit(BR.line,27,400,room),'#4a5a54');
+    text('ezanclock.com',W/2,1732,15,'#b9c4df');
+    if(!BR.open){c.save();c.translate(W/2,1090);c.rotate(-.5);c.globalAlpha=.34;text(x.pv,0,0,150,'#fff',{w:600});c.restore();c.save();c.translate(W/2,1629);c.rotate(-.08);c.globalAlpha=.2;text(x.pv,0,0,96,'#12241f',{w:600});c.restore()}
+  }else{
   // brands: two on each side, the site in the middle
   if(light){c.fillStyle='#0c1a48';rr(L,1644,TW,94,14);c.fill()}
   const by=1700;c.save();c.direction='ltr';
@@ -109,8 +118,9 @@ async function render(){
   c.save();c.translate(294,by-22);c.scale(.22,.22);c.strokeStyle=gx;const gg=c.createLinearGradient(0,0,200,0);gg.addColorStop(0,'#00F0FF');gg.addColorStop(1,'#7F5AF0');c.strokeStyle=gg;c.lineJoin='round';c.lineCap='round';c.lineWidth=11;c.stroke(new Path2D('M100 10L173 50V130L100 170L27 130V50Z'));c.lineWidth=15;c.stroke(new Path2D('M70 140V60H108Q140 60 140 87Q140 108 113 111L142 140'));c.restore();
   c.direction='ltr';c.textAlign='left';c.font='600 28px Readex';c.fillStyle='#fff';c.fillText('regelix',344,by-1);
   c.drawImage(rz,772,by-20,172,39);
-  c.drawImage(zz,992,by-23,46,46);c.fillText('ZZPBox',1048,by+1);c.restore();
+  c.drawImage(zz,992,by-23,46,46);c.fillText('ZZPBox',1048,by+1);c.restore();}
   cv.setAttribute('aria-label',x.ram+', '+name);['pdf','img','share'].forEach(i=>$(i).disabled=false);
+  if(BR&&!BR.open)['pdf','img','share'].forEach(i=>$(i).disabled=true);
 }
 const fname=()=>TX[lang].file+'-2027-'+(place.name.normalize('NFKD').replace(/ı/g,'i').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'ezanclock');
 const blob=(t,q)=>new Promise(r=>$('sheet').toBlob(r,t,q));
@@ -124,8 +134,8 @@ $('img').onclick=async()=>save(await blob('image/jpeg',.92),fname()+'.jpg');
 if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))$('share').hidden=false;
 $('share').onclick=async()=>{try{await navigator.share({files:[new File([await blob('image/jpeg',.9)],fname()+'.jpg',{type:'image/jpeg'})]})}catch(e){}};
 function ui(){const x=TX[lang];document.documentElement.lang=lang;document.querySelector('main').dir=RTL(lang)?'rtl':'ltr';
-  for(const[i,k]of Object.entries({h:'h',p:'p',lq:'place',go:'find',ll:'lang',lm:'meth',pdf:'pdf',img:'img',share:'share'}))$(i).textContent=x[k];$('meth').options[0].textContent=x.o13;$('meth').options[1].textContent=x.o3}
-$('lang').onchange=()=>{location.href=PAGES[$('lang').value]+(place?'?'+new URLSearchParams({n:place.name,c:place.cc||'',lat:place.lat,lon:place.lon}):'')};
+  for(const[i,k]of Object.entries({h:'h',p:'p',lq:'place',go:'find',ll:'lang',lm:'meth',pdf:'pdf',img:'img',share:'share'})){if(window.BRAND&&'hp'.includes(i))continue;$(i).textContent=x[k]}$('meth').options[0].textContent=x.o13;$('meth').options[1].textContent=x.o3}
+$('lang').onchange=()=>{if(window.BRAND){lang=$('lang').value;if(place)render();return}location.href=PAGES[$('lang').value]+(place?'?'+new URLSearchParams({n:place.name,c:place.cc||'',lat:place.lat,lon:place.lon}):'')};
 $('meth').onchange=()=>{if(place)render()};
 $('f').onsubmit=e=>{e.preventDefault();find()};
 $('q').oninput=()=>{clearTimeout(timer);const my=++sseq,q=$('q').value.trim();if(q.length<3){closeList();return}
