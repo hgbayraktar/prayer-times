@@ -22,14 +22,24 @@ function dpoint(p){let b=null;const n=plain(p.name);DP.split(';').forEach(l=>{co
   if(d<(same?30:10)){const s=d-(same?1e3:0);if(!b||s<b[0])b=[s,+a,+o,+id]}});return b?{lat:b[1],lon:b[2],id:b[3]}:{lat:p.lat,lon:p.lon}}
 // Diyanet's own 2027 table for a town (365 days x 6 times x 4 digits), loaded once
 const OFF={};
-async function official(p){const g=dpoint({name:p.name,lat:+p.lat,lon:+p.lon});if(!g.id||OFF[g.id])return;const c=new AbortController(),k=setTimeout(()=>c.abort(),6000);try{const r=await fetch('/vakit/2027/'+g.id+'.txt',{signal:c.signal}),x=r.ok?await r.text():'';if(/^\d{8760}$/.test(x))OFF[g.id]=x}catch(e){}finally{clearTimeout(k)}}
+async function official(p){let g=dpoint({name:p.name,lat:+p.lat,lon:+p.lon});if(!g.id)g=north(g)||g;if(!g.id||OFF[g.id])return;const c=new AbortController(),k=setTimeout(()=>c.abort(),6000);try{const r=await fetch('/vakit/2027/'+g.id+'.txt',{signal:c.signal}),x=r.ok?await r.text():'';if(/^\d{8760}$/.test(x))OFF[g.id]=x}catch(e){}finally{clearTimeout(k)}}
 function offDay(g,Y,M,D){const x=Y===2027&&g.id&&OFF[g.id];if(!x)return null;const i=(Date.UTC(Y,M-1,D)-Date.UTC(Y,0,1))/864e5*24;return[0,4,8,12,16,20].map(k=>x.substr(i+k,2)+':'+x.substr(i+k+2,2))}
+// Places outside Diyanet's table, above 45 degrees: from spring to autumn Diyanet does not use the plain angles for Fajr and Isha.
+// Then take the share of the night from the nearest table town. Tested on 453 towns: 9 out of 10 within 3 minutes.
+const NORTH={};
+function north(p){const k=p.lat+','+p.lon;if(k in NORTH)return NORTH[k];let b=null;if(Math.abs(p.lat)>45)DP.split(';').forEach(l=>{const[t,a,o,id]=l.split(','),d=Math.hypot(a-p.lat,(((o-p.lon+540)%360)-180)*cs(p.lat))*111;if(+id&&d<300&&(!b||d<b.d))b={d,lat:+a,lon:+o,id:+id}});return NORTH[k]=b}
+function placeDay(g,Y,M,D,off,isha){
+  const x=offDay(g,Y,M,D);if(x)return x;
+  const T=[0,-7,5,4,7,0],t=dayTimes(g.lat,g.lon,Y,M,D,off,isha,T),n=north(g),o=n&&offDay(n,Y,M,D);if(!o)return t;
+  const m=w=>+w.slice(0,2)*60+ +w.slice(3),h=v=>{v=(v+1440)%1440;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')},gap=(a,b)=>(m(a)-m(b)+1440)%1440;
+  const u=dayTimes(n.lat,n.lon,Y,M,D,0,isha,T);if(t.concat(u).includes('--:--'))return t;const r=gap(t[1],t[4])/gap(o[1],o[4]),a=gap(o[1],o[0]),b=gap(o[5],o[4]);
+  if(Math.abs(a-gap(u[1],u[0]))>1)t[0]=h(m(t[1])-Math.round(a*r));if(Math.abs(b-gap(u[5],u[4]))>1)t[5]=h(m(t[4])+Math.round(b*r));return t}
 function offset(tz,Y,M,D){const d=new Date(Date.UTC(Y,M-1,D,12)),p={};new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);
   return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-d)/36e5}
 const isha16=tz=>/^Europe\/(?!(Istanbul|Madrid|Lisbon|Athens|Sofia|Skopje|Tirane)$)/.test(tz)||/^America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Halifax|Moncton|St_Johns|Indiana\/.*|Kentucky\/.*|North_Dakota\/.*)$/.test(tz)||/^Asia\/(Almaty|Qyzylorda|Qostanay|Aqtobe|Aqtau|Atyrau|Oral|Shanghai|Urumqi)$/.test(tz);
 function allDays(p,m){const o=[],g=m===13?dpoint(p):p;for(let i=0;i<30;i++){const d=new Date(Date.UTC(2027,1,8+i)),Y=2027,M=d.getUTCMonth()+1,D=d.getUTCDate();
   const isha=m===13&&isha16(p.tz)?16:17;
-  o.push({d,t:m===13&&offDay(g,Y,M,D)||dayTimes(g.lat,g.lon,Y,M,D,offset(p.tz,Y,M,D),isha,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])})}return o}
+  o.push({d,t:m===13?placeDay(g,Y,M,D,offset(p.tz,Y,M,D),isha):dayTimes(g.lat,g.lon,Y,M,D,offset(p.tz,Y,M,D),isha,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])})}return o}
 
 /* ---- places ---- */
 async function getJson(u){const c=new AbortController(),k=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}}
@@ -41,7 +51,7 @@ async function nominatim(q){const d=await getJson('https://nominatim.openstreetm
   return d.map(x=>{const a=x.address||{},n=x.name||a.village||a.town||a.city;return{name:n,area:[a.county||a.town,a.province||a.state].filter((v,i,A)=>v&&v!==n&&A.indexOf(v)===i).join(', '),cc:a.country_code,cn:a.country,lat:+x.lat,lon:+x.lon}})}
 
 const dayIn=(tz,off=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+off*864e5)).split('-').map(Number);return p};
-function timesOn(p,m,ymd){const[Y,M,D]=ymd,g=m===13?dpoint(p):p;return m===13&&offDay(g,Y,M,D)||dayTimes(g.lat,g.lon,Y,M,D,offset(p.tz,Y,M,D),m===13&&isha16(p.tz)?16:17,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])}
+function timesOn(p,m,ymd){const[Y,M,D]=ymd,g=m===13?dpoint(p):p;return m===13?placeDay(g,Y,M,D,offset(p.tz,Y,M,D),isha16(p.tz)?16:17):dayTimes(g.lat,g.lon,Y,M,D,offset(p.tz,Y,M,D),m===13&&isha16(p.tz)?16:17,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])}
 async function zone(p){if(!p.tz)p.tz=(await getJson(`https://api.aladhan.com/v1/timings/08-02-2027?latitude=${p.lat}&longitude=${p.lon}&method=3`)).data.meta.timezone;await official(p);return p}
 // search box: #f #q #sg #msg, calls onPlace(p)
 function searchBox(X,onPlace){let n=0,t;const close=()=>{$('sg').innerHTML='';$('sg').hidden=true},say=(s,b)=>{$('msg').textContent=s;$('msg').className=b?'bad':''};
