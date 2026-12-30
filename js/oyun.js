@@ -63,7 +63,7 @@ function build(root,list,id){let i=0,at,row=0;const q=el('p','sw'),line=el('div'
   function ask(){const c=list[i],w=c[0].split(' ');at=0;q.textContent=c[1];line.innerHTML=pool.innerHTML='';s.textContent=row?'Üst üste '+row+' cümle.':'Sağdan başla, kelimelere sırayla dokun.';
     mix(w.map((x,k)=>[x,k])).forEach(([x])=>{const b=btn('ota',x,()=>{if(x===w[at]){at++;const t=el('span','ota',x);t.lang='ota';line.appendChild(t);b.remove();if(at===w.length){row++;if(id)best(id,row);s.textContent='Doğru dizdin.';speak(c[1])}else s.textContent=''}else{b.classList.add('no');setTimeout(()=>b.classList.remove('no'),450);s.textContent='Sıradaki kelime bu değil.';row=0}});b.lang='ota';pool.appendChild(b)})}
   ask();return{cur:()=>list[i]}}
-if(G)GAMES[G.dataset.oyun]();
+if(G)(GAMES[G.dataset.oyun]||window.PUZZLE[G.dataset.oyun])(G);
 
 /* ---- stories ---- */
 const H=$('#hik');
