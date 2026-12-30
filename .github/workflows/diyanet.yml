@@ -1,0 +1,33 @@
+name: Diyanet
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/diyanet/**']
+permissions:
+  contents: write
+concurrency: diyanet
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Earlier results
+        run: |
+          git fetch -q origin diyanet-data && git worktree add -q ../data origin/diyanet-data || mkdir -p ../data
+      - name: Fetch
+        id: f
+        env:
+          DIYANET_USER: ${{ secrets.DIYANET_USER }}
+          DIYANET_PASSWORD: ${{ secrets.DIYANET_PASSWORD }}
+          OUT: ../data
+        run: python3 .github/diyanet/fetch.py
+      - name: Save results
+        if: always()
+        run: |
+          rm -rf /tmp/d && mkdir /tmp/d && cp -r ../data/. /tmp/d/ && rm -rf /tmp/d/.git
+          [ -n "$(ls -A /tmp/d)" ] || exit 0
+          cd /tmp/d && git init -q -b diyanet-data && git add -A
+          git -c user.name=ezanclock -c user.email=info@ezanclock.com commit -qm "Diyanet times"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" diyanet-data
