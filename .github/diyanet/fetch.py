@@ -36,6 +36,15 @@ def save(name, data):
     p = os.path.join(OUT, name); os.makedirs(os.path.dirname(p), exist_ok=True)
     json.dump(data, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
+def pack(rows):
+    # one line per day: date, six times, Hijri date
+    o = []
+    for r in rows:
+        d, m, y = r['gregorianDateShort'].split('.')
+        o.append(f"{y}-{m}-{d} " + ' '.join(r[k] for k in ('fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha')) + ' ' + r['hijriDateShort'])
+    if not o: raise ValueError('empty')
+    return o
+
 def main():
     if not user or not pw:
         print('::warning::DIYANET_USER and DIYANET_PASSWORD are not set yet, nothing fetched'); return 0
@@ -47,14 +56,14 @@ def main():
     def one(name, *a):
         nonlocal bad
         if os.path.exists(os.path.join(OUT, name)): return
-        try: save(name, get(*a)); bad = 0; print('saved', name)
+        try: save(name, pack(get(*a)) if name.startswith('y') else get(*a)); bad = 0; print('saved', name)
         except Exception as e:
             bad += 1; print('::warning::' + name, type(e).__name__, getattr(e, 'code', ''))
         time.sleep(PAUSE)
     if q.get('places'): one('cities.json', 'GET', '/api/v2/Place/Cities')
     for i in q.get('ids', []):
         if bad >= 3: print('::error::Three failures in a row, stopped to spare the quota'); break
-        one(f"{q['start'][:4]}/{int(i)}.json", 'POST', '/api/PrayerTime/DateRange',
+        one(f"y{q['start'][:4]}/{int(i)}.json", 'POST', '/api/PrayerTime/DateRange',
             {'cityId': int(i), 'startDate': q['start'] + 'T00:00:00.000Z', 'endDate': q['end'] + 'T00:00:00.000Z'})
     try: save('quota.json', get('GET', '/api/Quota/My'))
     except Exception as e: print('::warning::quota', type(e).__name__)
