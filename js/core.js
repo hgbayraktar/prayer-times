@@ -47,8 +47,26 @@ const country=(c,f)=>{try{return c?new Intl.DisplayNames([lang],{type:'region'})
 const TYPES=['city','town','village','hamlet','suburb','quarter','neighbourhood','borough','municipality','locality','isolated_dwelling'];
 async function photon(q){const d=await getJson('https://photon.komoot.io/api/?limit=12&osm_tag=place&q='+encodeURIComponent(q)+'&lang='+(lang==='de'||lang==='fr'||lang==='en'?lang:'default')),seen=new Set();
   return(d.features||[]).filter(f=>f.properties.name&&TYPES.includes(f.properties.osm_value)).map(f=>{const a=f.properties;return{name:a.name,area:[a.county,a.state].filter((x,i,A)=>x&&x!==a.name&&A.indexOf(x)===i).join(', '),cc:a.countrycode,cn:a.country,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}}).filter(p=>{const k=[p.name,p.area,p.cc].join();return!seen.has(k)&&seen.add(k)}).slice(0,7)}
-async function nominatim(q){const d=await getJson('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&featureType=settlement&limit=1&accept-language='+lang+'&q='+encodeURIComponent(q));
-  return d.map(x=>{const a=x.address||{},n=x.name||a.village||a.town||a.city;return{name:n,area:[a.county||a.town,a.province||a.state].filter((v,i,A)=>v&&v!==n&&A.indexOf(v)===i).join(', '),cc:a.country_code,cn:a.country,lat:+x.lat,lon:+x.lon}})}
+async function nominatim(q){const d=await getJson('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&featureType=settlement&limit=8&accept-language='+lang+'&q='+encodeURIComponent(q));
+  return d.map(x=>{const a=x.address||{},n=x.name||a.village||a.town||a.city;return{name:n,area:[a.county||a.town,a.province||a.state].filter((v,i,A)=>v&&v!==n&&A.indexOf(v)===i).join(', '),cc:a.country_code,cn:a.country,lat:+x.lat,lon:+x.lon,imp:x.importance}})}
+// Similar names exist in several countries (Winssen NL, Winsen DE). Open a town at once only when it is clear which one is meant, otherwise ask.
+let homeCc;
+async function home(){if(homeCc===undefined)try{homeCc=String((await getJson('/api/geo')).country||'').toLowerCase()}catch(e){homeCc=''}return homeCc}
+const letters=s=>String(s||'').replace(/ı/g,'i').normalize('NFKD').toLowerCase().replace(/[^\p{L}\d]/gu,'');
+const near1=(a,b)=>{if(a===b)return true;if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<4)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)};
+const WHICH={tr:'Hangisi? Kendi yerini seç:',nl:'Welke plaats bedoel je?',en:'Which place do you mean?',de:'Welchen Ort meinst du?',fr:'De quel lieu s’agit-il ?',ar:'أي مكان تقصد؟',fa:'کدام محل؟'};
+function pick(q,l,cc){const w=letters(q.split(',')[0]),same=l.filter(p=>letters(p.name)===w),mine=same.filter(p=>(p.cc||'').toLowerCase()===cc);
+  if(l.length===1&&(same.length||!near1(letters(l[0].name),w)))return l[0];
+  if(q.includes(','))return same.length===1?same[0]:null;
+  if(mine.length===1)return mine[0];
+  const typo=l.some(p=>(p.cc||'').toLowerCase()===cc&&letters(p.name)!==w&&near1(letters(p.name),w));
+  if(same.length===1&&!typo)return l[0]!==same[0]&&(l[0].imp||0)>(same[0].imp||0)+.15?null:same[0];
+  // a well-known city under another name, such as Den Haag and Lahey
+  if(!same.length&&!typo&&(l[0].imp||0)-(l[1]&&l[1].imp||0)>.15)return l[0];
+  if(same.length>1&&!mine.length&&!typo&&(same[0].imp||0)-(same[1].imp||0)>.15)return same[0];
+  return null}
+function showList(l,head){closeList();if(head){const h=document.createElement('p');h.textContent=head;$('sg').appendChild(h)}
+  l.forEach(p=>{const b=document.createElement(window.BRAND?'button':'a');if(window.BRAND)b.type='button';else b.href=link(p);b.textContent=[p.name,p.area,country(p.cc,p.cn)].filter(Boolean).join(', ');if(window.BRAND)b.onclick=()=>{$('q').value=p.name;sseq++;closeList();choose(p)};$('sg').appendChild(b)});$('sg').hidden=!l.length}
 
 const dayIn=(tz,off=0)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+off*864e5)).split('-').map(Number);return p};
 function timesOn(p,m,ymd){const[Y,M,D]=ymd,g=m===13?dpoint(p):p;return m===13?placeDay(g,Y,M,D,offset(p.tz,Y,M,D),isha16(p.tz)?16:17):dayTimes(g.lat,g.lon,Y,M,D,offset(p.tz,Y,M,D),m===13&&isha16(p.tz)?16:17,m===13?[0,-7,5,4,7,0]:[0,0,0,0,0,0])}
