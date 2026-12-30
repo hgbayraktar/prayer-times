@@ -10,6 +10,7 @@ const NAMES=window.HARF||{},still=matchMedia('(prefers-reduced-motion:reduce)').
 const canSay='speechSynthesis' in window;
 function speak(t){if(!canSay)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^tr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}
 if(!canSay)document.documentElement.classList.add('nosay');
+window.OSM={mix,el,btn,load,save,speak,NAMES};
 /* ---- finished lessons ---- */
 function mark(){const o=load(KD),a=[...document.querySelectorAll('[data-ders]')];a.forEach(x=>{const b=$('.done',x);if(b)b.hidden=!o[x.dataset.ders]});const p=$('#prog');if(p&&a.length){const n=a.filter(x=>o[x.dataset.ders]).length;$('b',p).textContent=n+' / '+a.length+' ders bitti';$('i',p).style.width=100*n/a.length+'%'}}
 const finish=id=>{if(!id)return;const o=load(KD);o[id]=1;save(KD,o);mark()};mark();
