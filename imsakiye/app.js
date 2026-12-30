@@ -167,5 +167,5 @@ $('q').oninput=()=>{clearTimeout(timer);const my=++sseq,q=$('q').value.trim();if
 document.addEventListener('click',e=>{if(!e.target.closest('#f'))closeList()});
 (async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(PAGES[l]&&l!==PAGE_LANG){u.delete('lang');location.replace(PAGES[l]+(u.size?'?'+u:''));return}$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):13;ui();
   const la=parseFloat(u.get('lat')),lo=parseFloat(u.get('lon'));
-  if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180){if(!window.BRAND)$('h').textContent=TX[lang].h+': '+u.get('n').slice(0,60);return choose({name:u.get('n').slice(0,60),area:(u.get('a')||'').slice(0,80),cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo})}
+  if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180){if(!window.BRAND)$('h').textContent=TX[lang].h.replace(/ (\S+)$/,'\u00a0$1')+': '+u.get('n').slice(0,60);return choose({name:u.get('n').slice(0,60),area:(u.get('a')||'').slice(0,80),cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo})}
   const my=seq;try{const g=await getJson('/api/geo');if(g.city&&g.lat!=null&&my===seq)choose({name:g.city,area:'',cc:g.country,lat:g.lat,lon:g.lon})}catch(e){}})();
