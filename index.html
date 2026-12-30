@@ -511,7 +511,7 @@ a.tab-btn{text-decoration:none}
   <span><a href="https://aladhan.com" target="_blank" rel="noreferrer">Aladhan</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></span>
 </footer>
 
-<script src="/js/points.js?v=dfb6f2b4"></script>
+<script src="/js/points.js?v=3195b0ae"></script>
 <script>
 // ============================
 // SETTINGS
@@ -1360,7 +1360,7 @@ function closeSugg(id){ const el=document.getElementById(id); if(el) el.style.di
 // ============================
 const METHOD_KEY='ezan_method';
 const METHOD_TXT={nl:['Rekenmethode','Diyanet (Turkije)','Muslim World League'],tr:['Hesaplama yöntemi','Diyanet yöntemi','Dünya İslam Birliği'],en:['Calculation method','Diyanet (Turkey) method','Muslim World League'],ar:['طريقة الحساب','طريقة ديانت (تركيا)','رابطة العالم الإسلامي'],fa:['روش محاسبه','روش دیانت (ترکیه)','اتحادیه جهانی مسلمانان'],fr:['Méthode de calcul','Méthode Diyanet (Turquie)','Ligue islamique mondiale'],de:['Berechnungsmethode','Diyanet-Methode (Türkei)','Islamische Weltliga']};
-const METHOD_NOTE={nl:'Berekend volgens de methode van Diyanet, niet de officiële kalender. Een verschil van enkele minuten is mogelijk. In de Europese zomer wijken Fajr en Isha meer af. Volg je moskee.',tr:'Diyanet yöntemiyle hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir; Avrupa\'da yazın imsak ve yatsı farkı daha büyüktür. Camini esas al.',en:'Calculated with the Diyanet method, not the official calendar. Times can differ by a few minutes, and Fajr and Isha by more in European summers. Follow your mosque.',ar:'محسوبة بطريقة ديانت وليست التقويم الرسمي. قد تختلف بضع دقائق، ويزداد فرق الفجر والعشاء صيفًا في أوروبا. اتبع مسجدك.',fa:'با روش دیانت محاسبه شده و تقویم رسمی نیست. ممکن است چند دقیقه تفاوت داشته باشد و در تابستان اروپا تفاوت فجر و عشا بیشتر است. مسجد خود را ملاک قرار دهید.',fr:'Calculé selon la méthode Diyanet, ce n\'est pas le calendrier officiel. Quelques minutes d\'écart sont possibles, davantage pour Fajr et Isha en été en Europe. Suivez votre mosquée.',de:'Nach der Diyanet-Methode berechnet, nicht der offizielle Kalender. Abweichungen von einigen Minuten sind möglich, bei Fajr und Isha im europäischen Sommer mehr. Richten Sie sich nach Ihrer Moschee.'};
+const METHOD_NOTE={nl:'Voor plaatsen in de tabel van Diyanet zijn de tijden voor 2027 officiële gegevens van Diyanet. Andere plaatsen berekenen we met de methode van Diyanet; daar kunnen Fajr en Isha in de Europese zomer afwijken. Volg je moskee.',tr:'Diyanet tablosundaki yerler için 2027 vakitleri Diyanet\'in resmî verisidir. Diğer yerler Diyanet yöntemiyle hesaplanır; oralarda Avrupa\'da yazın imsak ve yatsı farklı çıkabilir. Camini esas al.',en:'For places in Diyanet\'s table, the 2027 times are Diyanet\'s official data. Other places are calculated with the Diyanet method, where Fajr and Isha can differ in European summers. Follow your mosque.',ar:'أوقات 2027 للأماكن الموجودة في جدول ديانت هي بيانات ديانت الرسمية. أما الأماكن الأخرى فتُحسب بطريقة ديانت، وقد يختلف فيها الفجر والعشاء صيفًا في أوروبا. اتبع مسجدك.',fa:'برای مکان‌های موجود در جدول دیانت، اوقات ۲۰۲۷ دادهٔ رسمی دیانت است. مکان‌های دیگر با روش دیانت محاسبه می‌شوند و در تابستان اروپا فجر و عشا ممکن است تفاوت داشته باشد. مسجد خود را ملاک قرار دهید.',fr:'Pour les lieux du tableau du Diyanet, les horaires 2027 sont ses données officielles. Les autres lieux sont calculés selon la méthode Diyanet ; Fajr et Isha peuvent y différer en été en Europe. Suivez votre mosquée.',de:'Für Orte aus der Diyanet-Tabelle sind die Zeiten 2027 offizielle Daten der Diyanet. Andere Orte werden nach der Diyanet-Methode berechnet; dort können Fajr und Isha im europäischen Sommer abweichen. Richten Sie sich nach Ihrer Moschee.'};
 function calcMethod(){
   let v=null; try{ v=localStorage.getItem(METHOD_KEY); }catch(e){}
   return (v==='13'||v==='3')?+v:13;
@@ -1393,17 +1393,23 @@ function dayTimes(lat,lon,Y,M,D,off,isha,tune){
   return t.map((x,i)=>{if(x===null)return'--:--';const m=Math.floor(mod(x+(tune[i]+.5)/60,24)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')})}
 // the point Diyanet uses for a town: same name within 30 km, else the nearest one within 10 km
 const plain=s=>String(s||'').replace(/ı/g,'i').normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'');
-function dpoint(p){let b=null;const n=plain(p.name);DP.split(';').forEach(l=>{const[t,a,o]=l.split(','),d=Math.hypot(a-p.lat,(((o-p.lon+540)%360)-180)*cs(p.lat))*111,same=n&&t.split('|').includes(n);
-  if(d<(same?30:10)){const s=d-(same?1e3:0);if(!b||s<b[0])b=[s,+a,+o]}});return b?{lat:b[1],lon:b[2]}:p}
+function dpoint(p){let b=null;const n=plain(p.name);DP.split(';').forEach(l=>{const[t,a,o,id]=l.split(','),d=Math.hypot(a-p.lat,(((o-p.lon+540)%360)-180)*cs(p.lat))*111,same=n&&t.split('|').includes(n);
+  if(d<(same?30:10)){const s=d-(same?1e3:0);if(!b||s<b[0])b=[s,+a,+o,+id]}});return b?{lat:b[1],lon:b[2],id:b[3]}:{lat:p.lat,lon:p.lon}}
+// Diyanet's own 2027 table for a town (365 days x 6 times x 4 digits), loaded once
+const OFF={};
+async function official(p){const g=dpoint({name:p.name,lat:+p.lat,lon:+p.lon});if(!g.id||OFF[g.id])return;const c=new AbortController(),k=setTimeout(()=>c.abort(),6000);try{const r=await fetch('/vakit/2027/'+g.id+'.txt',{signal:c.signal}),x=r.ok?await r.text():'';if(/^\d{8760}$/.test(x))OFF[g.id]=x}catch(e){}finally{clearTimeout(k)}}
+function offDay(g,Y,M,D){const x=Y===2027&&g.id&&OFF[g.id];if(!x)return null;const i=(Date.UTC(Y,M-1,D)-Date.UTC(Y,0,1))/864e5*24;return[0,4,8,12,16,20].map(k=>x.substr(i+k,2)+':'+x.substr(i+k+2,2))}
 function offset(tz,Y,M,D){const d=new Date(Date.UTC(Y,M-1,D,12)),p={};new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);
   return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-d)/36e5}
-return (lat,lon,name,tz,Y,M,D)=>{const g=dpoint({lat:+lat,lon:+lon,name});return dayTimes(g.lat,g.lon,Y,M,D,offset(tz,Y,M,D),isha16(tz)?16:17,[0,-7,5,4,7,0])};
+const f=(lat,lon,name,tz,Y,M,D)=>{const g=dpoint({lat:+lat,lon:+lon,name});return offDay(g,Y,M,D)||dayTimes(g.lat,g.lon,Y,M,D,offset(tz,Y,M,D),isha16(tz)?16:17,[0,-7,5,4,7,0])};
+f.load=official;return f;
 })();
 async function readTimes(path,lat,lon,m){
   const d=await(await fetch(`https://api.aladhan.com/v1/${path}?latitude=${lat}&longitude=${lon}&method=${m}`)).json();
   if(d.code!==200||m!==13) return d;
   const a=path.split('/'), k=a[0]==='timings'?a[1].split('-').map(Number).reverse():[+a[1],+a[2],0];
   const name=document.getElementById('locationInfo').textContent.split(',')[0];
+  await diyTimes.load({name,lat,lon});
   (Array.isArray(d.data)?d.data:[d.data]).forEach((x,i)=>{
     const t=diyTimes(lat,lon,name,x.meta.timezone,k[0],k[1],k[2]||i+1);
     ['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].forEach((p,n)=>{ if(t[n]!=='--:--') x.timings[p]=t[n]; });

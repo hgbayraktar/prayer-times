@@ -13,6 +13,6 @@ function tick(){
   [...$('today').children].forEach((l,k)=>{l.querySelector('b').textContent=t[k];l.classList.toggle('on',k===i)});
   if($('ram')){const[a,b,c]=dayIn(place.tz),d=Math.round((Date.UTC(2027,1,8)-Date.UTC(a,b-1,c))/864e5);$('ram').textContent=d>0?X.togo.replace('{d}',d):d>-29?X.day.replace('{d}',1-d):''}
 }
-function onPlace(p){place=p;$('where').textContent=[p.name,country(p.cc,p.cn)].filter(Boolean).join(', ');$('card').hidden=false;try{localStorage.setItem('ezanPlace',JSON.stringify(p))}catch(e){}tick()}
+function onPlace(p){place=p;$('where').textContent=[p.name,country(p.cc,p.cn)].filter(Boolean).join(', ');$('card').hidden=false;try{localStorage.setItem('ezanPlace',JSON.stringify(p))}catch(e){}tick();official(p).then(tick)}
 searchBox(X,onPlace);setInterval(tick,1000);
 (async()=>{let p;try{p=JSON.parse(localStorage.getItem('ezanPlace'))}catch(e){}if(p&&p.tz)return onPlace(p);onPlace(X.first);try{const g=await getJson('/api/geo');if(g.city&&g.lat!=null)onPlace(await zone({name:g.city,cc:g.country,lat:g.lat,lon:g.lon}))}catch(e){}})();
