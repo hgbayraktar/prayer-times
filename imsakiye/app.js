@@ -68,10 +68,12 @@ async function nominatim(q){const d=await getJson('https://nominatim.openstreetm
   return d.map(x=>{const a=x.address||{},n=x.name||a.village||a.town||a.city;return{name:n,area:[a.county||a.town,a.province||a.state].filter((v,i,A)=>v&&v!==n&&A.indexOf(v)===i).join(', '),cc:a.country_code,cn:a.country,lat:+x.lat,lon:+x.lon}})}
 async function find(){const q=$('q').value.trim();if(!q)return;clearTimeout(timer);sseq++;closeList();const my=++seq;say(TX[lang].load);let bad=0,p;
   for(const f of[nominatim,photon]){try{p=(await f(q))[0];if(p)break}catch(e){bad++}}
-  if(my!==seq)return;if(!p){say(bad===2?TX[lang].err:TX[lang].nf,1);return}choose(p)}
+  if(my!==seq)return;if(!p){say(bad===2?TX[lang].err:TX[lang].nf,1);return}if(window.BRAND)choose(p);else location.href=link(p)}
 async function choose(p){const my=++seq;say(TX[lang].load);
   try{if(!p.tz)p.tz=(await getJson(`https://api.aladhan.com/v1/timings/08-02-2027?latitude=${p.lat}&longitude=${p.lon}&method=3`)).data.meta.timezone;await official(p);if(my!==seq)return;place=p;await render();say('')}
   catch(e){if(my===seq)say(TX[lang].err,1)}}
+// every town opens on its own address, so the result can be shared, and Back returns to the previous town
+const link=(p,l=lang)=>PAGES[l]+'?'+new URLSearchParams({n:p.name,...(p.area?{a:p.area}:{}),c:p.cc||'',lat:+(+p.lat).toFixed(5),lon:+(+p.lon).toFixed(5),...($('meth').value==='3'?{m:3}:{})});
 function say(s,bad){$('msg').textContent=s;$('msg').className=bad?'bad':''}
 function closeList(){$('sg').innerHTML='';$('sg').hidden=true}
 
@@ -157,13 +159,13 @@ if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'i
 $('share').onclick=async()=>{try{await navigator.share({files:[new File([await blob('image/jpeg',.9)],fname()+'.jpg',{type:'image/jpeg'})]})}catch(e){}};
 function ui(){const x=TX[lang];document.documentElement.lang=lang;document.querySelector('main').dir=RTL(lang)?'rtl':'ltr';
   for(const[i,k]of Object.entries({h:'h',p:'p',lq:'place',go:'find',ll:'lang',lm:'meth',pdf:'pdf',img:'img',share:'share'})){if(window.BRAND&&'hp'.includes(i))continue;$(i).textContent=x[k]}$('meth').options[0].textContent=x.o13;$('meth').options[1].textContent=x.o3}
-$('lang').onchange=()=>{if(window.BRAND){lang=$('lang').value;if(place)render();return}location.href=PAGES[$('lang').value]+(place?'?'+new URLSearchParams({n:place.name,c:place.cc||'',lat:place.lat,lon:place.lon}):'')};
+$('lang').onchange=()=>{if(window.BRAND){lang=$('lang').value;if(place)render();return}const l=$('lang').value;location.href=place?link(place,l):PAGES[l]};
 $('meth').onchange=()=>{if(place)render()};
 $('f').onsubmit=e=>{e.preventDefault();find()};
 $('q').oninput=()=>{clearTimeout(timer);const my=++sseq,q=$('q').value.trim();if(q.length<3){closeList();return}
-  timer=setTimeout(async()=>{try{const l=await photon(q);if(my!==sseq)return;closeList();l.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=[p.name,p.area,country(p.cc,p.cn)].filter(Boolean).join(', ');b.onclick=()=>{$('q').value=p.name;sseq++;closeList();choose(p)};$('sg').appendChild(b)});$('sg').hidden=!l.length}catch(e){closeList()}},500)};
+  timer=setTimeout(async()=>{try{const l=await photon(q);if(my!==sseq)return;closeList();l.forEach(p=>{const b=document.createElement(window.BRAND?'button':'a');if(window.BRAND)b.type='button';else b.href=link(p);b.textContent=[p.name,p.area,country(p.cc,p.cn)].filter(Boolean).join(', ');if(window.BRAND)b.onclick=()=>{$('q').value=p.name;sseq++;closeList();choose(p)};$('sg').appendChild(b)});$('sg').hidden=!l.length}catch(e){closeList()}},500)};
 document.addEventListener('click',e=>{if(!e.target.closest('#f'))closeList()});
 (async()=>{const u=new URLSearchParams(location.search),l=u.get('lang');if(PAGES[l]&&l!==PAGE_LANG){u.delete('lang');location.replace(PAGES[l]+(u.size?'?'+u:''));return}$('lang').value=lang;$('meth').value=['13','3'].includes(u.get('m'))?u.get('m'):13;ui();
   const la=parseFloat(u.get('lat')),lo=parseFloat(u.get('lon'));
-  if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180)return choose({name:u.get('n').slice(0,60),area:'',cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo});
+  if(u.get('n')&&Math.abs(la)<=90&&Math.abs(lo)<=180){if(!window.BRAND)$('h').textContent=TX[lang].h+': '+u.get('n').slice(0,60);return choose({name:u.get('n').slice(0,60),area:(u.get('a')||'').slice(0,80),cc:(u.get('c')||'').slice(0,2),lat:la,lon:lo})}
   const my=seq;try{const g=await getJson('/api/geo');if(g.city&&g.lat!=null&&my===seq)choose({name:g.city,area:'',cc:g.country,lat:g.lat,lon:g.lon})}catch(e){}})();
